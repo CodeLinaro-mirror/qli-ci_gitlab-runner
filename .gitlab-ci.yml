@@ -1,49 +1,62 @@
-# This file is a template, and might need editing before it works on your project.
-# This is a sample GitLab CI/CD configuration file that should run without any modifications.
-# It demonstrates a basic 3 stage CI/CD pipeline. Instead of real tests or scripts,
-# it uses echo commands to simulate the pipeline execution.
-#
-# A pipeline is composed of independent jobs that run scripts, grouped into stages.
-# Stages run in sequential order, but jobs within stages run in parallel.
-#
-# For more information, see: https://docs.gitlab.com/ee/ci/yaml/index.html#stages
-#
-# You can copy and paste this template into a new `.gitlab-ci.yml` file.
-# You should not add this template to an existing `.gitlab-ci.yml` file by using the `include:` keyword.
-#
-# To contribute improvements to CI/CD templates, please follow the Development guide at:
-# https://docs.gitlab.com/ee/development/cicd/templates.html
-# This specific template is located at:
-# https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Getting-Started.gitlab-ci.yml
+default:
+  image: docker:25.0.3-dind
+  before_script:
+    - dockerd -l fatal &
+    - sleep 5
+  tags:
+    - amd64-runner
 
-stages:          # List of stages for jobs, and their order of execution
-  - build
-  - test
-  - deploy
+variables:
+  KUBERNETES_CPU_REQUEST: 16
+  KUBERNETES_MEMORY_REQUEST: 64G
+  KUBERNETES_EPHEMERAL_STORAGE_REQUEST: 100G
 
-build-job:       #  This job runs in the build stage, which runs first.
+build:
   stage: build
-  script:
-    - echo "Compiling the code..."
-    - echo "Compile complete."
 
-unit-test-job:   # This job runs in the test stage.
-  stage: test    # It only starts when the job in the build stage completes successfully.
-  script:
-    - echo "Running unit tests... This will take about 60 seconds."
-    - sleep 60
-    - echo "Code coverage is 90%"
+  before_script:
+    - apk add --update curl && apk add --update git unzip zip && rm -rf /var/cache/apk/*
+    - dockerd -l fatal &
+    # - docker login -u "$ART_DOCKER_USER" -p "$ART_DOCKER_PASS" $ART_DOCKER_REG
+    # Installing JFrog CLI
+    - curl -fL https://install-cli.jfrog.io | sh
+    - chmod +x /usr/local/bin/jf
+    # Configure Artifactory instance with JFrog CLI
+    - pwd
+    - projFolder=$(pwd)
+    # - cd /usr/local/bin/
+    - /usr/local/bin/jf --version
+    - /usr/local/bin/jf c add artifactory-server --url=$ART_PLAT_URL --user=$ART_PLAT_USER --password=$ART_PLAT_PASS
+    - /usr/local/bin/jf rt ping
 
-lint-test-job:   # This job also runs in the test stage.
-  stage: test    # It can run at the same time as unit-test-job (in parallel).
   script:
-    - echo "Linting code... This will take about 10 seconds."
-    - sleep 10
-    - echo "No lint issues found."
+    # Variables
+    - QCOM_RELEASE=qcom-6.6.00-QLI.1.0-Ver.1.0
+    - DOCKER_TAG="qcom-6.6.00-qli.1.0-ver.1.0_20.04"
+    - URL="https://github.com/quic-yocto/qcom-manifest"
+    - BRANCH="qcom-linux-kirkstone"
+    - MANIFEST_FILE="${QCOM_RELEASE}.xml"
+    - MACHINE="qcm6490"
+    - DISTRO="qcom-wayland"
+    - IMAGE="qcom-console-image"
+    - USER=lnxbuild
+    - UID=2366345
+    - GID=2366345
+    - WORK_DIR="/home/${USER}/app"
 
-deploy-job:      # This job runs in the deploy stage.
-  stage: deploy  # It only runs when *both* jobs in the test stage complete successfully.
-  environment: production
-  script:
-    - echo "Deploying application..."
-    - echo "Application successfully deployed."
+    # Docker Build & Run
+    - docker build --build-arg USER=${USER} --build-arg UID=${UID} --build-arg GID=${GID} --no-cache -t ${DOCKER_TAG} .
+    - docker run --name build ${DOCKER_TAG} -u ${URL} -b ${BRANCH} -m ${MANIFEST_FILE} -M ${MACHINE} -d ${DISTRO} -i ${IMAGE} -w "${WORK_DIR}/${DOCKER_TAG}"
+    ## - mkdir /target
+    ## - docker cp build:${WORK_DIR}/qcom-6.6.00-qli.1.0-ver.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/. /target/
+    ## - zip -r qcom-6.6.00-QLI.1.0-Ver.1.0.zip /target/qcm6490
+    # unzip -l qcom-6.6.00-QLI.1.0-Ver.1.0.zip
+    ## - docker rm build
+    # ls -la /target
+    # - docker run --rm ${DOCKER_TAG} -u ${URL} -b ${BRANCH} -m ${MANIFEST_FILE} -M ${MACHINE} -d ${DISTRO} -i ${IMAGE} -w "${WORK_DIR}/${DOCKER_TAG}"
+    # - tree ${WORK_DIR}
+    # - cd ${WORK_DIR}/qcom-6.6.00-qli.1.0-ver.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images
+    - /usr/local/bin/jf rt ping
+    ## - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive qcom-6.6.00-QLI.1.0-Ver.1.0.zip qli-ci
+
+    

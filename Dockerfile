@@ -82,8 +82,8 @@ RUN \
     git config --global user.email $USER@codelinaro.com \
     && git config --global user.name $USER
 
-# Copy sync_build.sh script
+# Copy notice generation script
 RUN \
-    git clone https://git.codelinaro.org/clo/le/qcom-docker.git scripts
+    git clone https://git.codelinaro.org/clo/le/qcom-notice.git scripts
 
-ENTRYPOINT ["/bin/bash", "./scripts/sync_build.sh"]
+ENTRYPOINT ["/bin/bash", "./scripts/sync_build_gen_notice.sh"]

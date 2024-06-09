@@ -31,8 +31,8 @@ build:
 
   script:
     # Variables
-    - QCOM_RELEASE=qcom-6.6.28-QLI.1.1-Ver.1.0
-    - DOCKER_TAG="qcom-6.6.28-qli.1.1-ver.1.0_20.04"
+    - QCOM_RELEASE=qcom-6.6.28-QLI.1.1-Ver.1.0_qim-product-sdk-1.1.1
+    - DOCKER_TAG="qcom-6.6.28-qli.1.1-ver.1.0_qim-product-sdk-1.1.1_20.04"
     - URL="https://github.com/quic-yocto/qcom-manifest"
     - BRANCH="qcom-linux-kirkstone"
     - MANIFEST_FILE="${QCOM_RELEASE}.xml"
@@ -49,15 +49,15 @@ build:
     - docker run --name build ${DOCKER_TAG} -u ${URL} -b ${BRANCH} -m ${MANIFEST_FILE} -M ${MACHINE} -d ${DISTRO} -i ${IMAGE} -w "${WORK_DIR}/${DOCKER_TAG}"
     - mkdir -p /target/qcm6490/qcom-multimedia-image
     - mkdir -p /target/qcm6490/sdk
-    # - mkdir -p /target/qcm6490/qim_prod_sdk_artifacts
-    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcm6490/qcom-multimedia-image/. /target/qcm6490/qcom-multimedia-image/
-    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. /target/qcm6490/sdk/
-    # - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcm6490/qim_prod_sdk_artifacts/
-    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_20.04/NOTICE /target/qcm6490/
-    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcm6490/
-    - zip -r qcom-6.6.28-QLI.1.1-Ver.1.0.zip /target/qcm6490
+    - mkdir -p /target/qcm6490/qim_prod_sdk_artifacts
+    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_qim-product-sdk-1.1.1_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcm6490/qcom-multimedia-image/. /target/qcm6490/qcom-multimedia-image/
+    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_qim-product-sdk-1.1.1_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. /target/qcm6490/sdk/
+    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_qim-product-sdk-1.1.1_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcm6490/qim_prod_sdk_artifacts/
+    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_qim-product-sdk-1.1.1_20.04/NOTICE /target/qcm6490/
+    - docker cp build:${WORK_DIR}/qcom-6.6.28-qli.1.1-ver.1.0_qim-product-sdk-1.1.1_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcm6490/
+    - zip -r qcom-6.6.28-QLI.1.1-Ver.1.0_qim-product-sdk-1.1.1.zip /target/qcm6490
     - docker rm build
     - /usr/local/bin/jf rt ping
-    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive qcom-6.6.28-QLI.1.1-Ver.1.0.zip qli-ci/flashable-binaries/hwe/qcm6490/x86/
+    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive qcom-6.6.28-QLI.1.1-Ver.1.0_qim-product-sdk-1.1.1.zip qli-ci/flashable-binaries/qimsdk/qcm6490/x86/
 
     

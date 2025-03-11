@@ -44,6 +44,7 @@ RUN \
         xterm \
         python3-yaml \
         xz-utils \
+        libgtest-dev \
         zstd \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \

@@ -60,4 +60,4 @@ build:
     - zip -r x86-qcom-6.6.65-QLI.1.4-Ver.1.0_robotics-product-sdk-1.0.zip /target/qcs6490-rb3gen2-vision-kit
     - docker rm build
     - /usr/local/bin/jf rt ping
-    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive x86-qcom-6.6.65-QLI.1.4-Ver.1.0_robotics-product-sdk-1.0.zip qli-ci/flashable-binaries/qirpsdk/qcs6490-rb3gen2-vision-kit/
+    # - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive x86-qcom-6.6.65-QLI.1.4-Ver.1.0_robotics-product-sdk-1.0.zip qli-ci/flashable-binaries/qirpsdk/qcs6490-rb3gen2-vision-kit/

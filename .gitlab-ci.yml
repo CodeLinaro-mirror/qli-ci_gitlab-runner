@@ -57,7 +57,7 @@ build:
     - docker cp build:${WORK_DIR}/qcom-6.6.52-qli.1.3-ver.1.1_qim-product-sdk-1.1.3_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcs6490-rb3gen2-vision-kit/qim_prod_sdk_artifacts/
     - docker cp build:${WORK_DIR}/qcom-6.6.52-qli.1.3-ver.1.1_qim-product-sdk-1.1.3_20.04/NOTICE /target/qcs6490-rb3gen2-vision-kit/
     - docker cp build:${WORK_DIR}/qcom-6.6.52-qli.1.3-ver.1.1_qim-product-sdk-1.1.3_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs6490-rb3gen2-vision-kit/
-    - zip -r qcom-6.6.52-qli.1.3-ver.1.1_qim-product-sdk-1.1.3.zip /target/qcs6490-rb3gen2-vision-kit
+    - zip -r qcom-6.6.52-QLI.1.3-Ver.1.1_qim-product-sdk-1.1.3.zip /target/qcs6490-rb3gen2-vision-kit
     - docker rm build
     - /usr/local/bin/jf rt ping
-    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive qcom-6.6.52-qli.1.3-ver.1.1_qim-product-sdk-1.1.3.zip qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/x86/
+    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive qcom-6.6.52-QLI.1.3-Ver.1.1_qim-product-sdk-1.1.3.zip qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/x86/

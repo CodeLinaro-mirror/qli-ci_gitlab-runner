@@ -37,7 +37,7 @@ build:
     - URL="https://github.com/qualcomm-linux/qcom-manifest"
     - BRANCH="qcom-linux-scarthgap"
     - MANIFEST_FILE="${QCOM_RELEASE}.xml"
-    - MACHINE="qcs6490-rb3gen2-vision-kit"
+    - MACHINE="qcs9075-rb8-core-kit"
     - ARCH="x86"
     - DISTRO="qcom-robotics-ros2-jazzy"
     - IMAGE="qcom-robotics-full-image"
@@ -49,15 +49,15 @@ build:
     # Docker Build & Run
     - docker build --build-arg USER=${USER} --build-arg UID=${UID} --build-arg GID=${GID} --no-cache -t ${DOCKER_TAG} .
     - docker run --name build ${DOCKER_TAG} -u ${URL} -b ${BRANCH} -m ${MANIFEST_FILE} -M ${MACHINE} -d ${DISTRO} -i ${IMAGE} -w "${WORK_DIR}/${DOCKER_TAG}" -a ${ARCH}
-    - mkdir -p /target/qcs6490-rb3gen2-vision-kit/qcom-robotics-full-image
-    - mkdir -p /target/qcs6490-rb3gen2-vision-kit/sdk
-    - mkdir -p /target/qcs6490-rb3gen2-vision-kit/qirpsdk_artifacts
-    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/build-qcom-robotics-ros2-jazzy/tmp-glibc/deploy/images/qcs6490-rb3gen2-vision-kit/qcom-robotics-full-image/. /target/qcs6490-rb3gen2-vision-kit/qcom-robotics-full-image/
-    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/build-qcom-robotics-ros2-jazzy/tmp-glibc/deploy/sdk/. /target/qcs6490-rb3gen2-vision-kit/sdk/
-    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/build-qcom-robotics-ros2-jazzy/tmp-glibc/deploy/qirpsdk_artifacts/. /target/qcs6490-rb3gen2-vision-kit/qirpsdk_artifacts/
-    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/NOTICE /target/qcs6490-rb3gen2-vision-kit/
-    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs6490-rb3gen2-vision-kit/
-    - zip -r x86-qcom-6.6.65-QLI.1.4-Ver.1.1_robotics-product-sdk-1.1.zip /target/qcs6490-rb3gen2-vision-kit
+    - mkdir -p /target/qcs9075-rb8-core-kit/qcom-robotics-full-image
+    - mkdir -p /target/qcs9075-rb8-core-kit/sdk
+    - mkdir -p /target/qcs9075-rb8-core-kit/qirpsdk_artifacts
+    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/qcom-robotics-ros2-jazzy/tmp-glibc/deploy/images/qcs9075-rb8-core-kit/qcom-robotics-full-image/. /target/qcs9075-rb8-core-kit/qcom-robotics-full-image/
+    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/qcom-robotics-ros2-jazzy/tmp-glibc/deploy/sdk/. /target/qcs9075-rb8-core-kit/sdk/
+    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/qcom-robotics-ros2-jazzy/tmp-glibc/deploy/qirpsdk_artifacts/. /target/qcs9075-rb8-core-kit/qirpsdk_artifacts/
+    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/NOTICE /target/qcs9075-rb8-core-kit/
+    - docker cp build:${WORK_DIR}/qcom-6.6.65-qli.1.4-ver.1.1_robotics-product-sdk-1.1_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs9075-rb8-core-kit/
+    - zip -r x86-qcom-6.6.65-QLI.1.4-Ver.1.1_robotics-product-sdk-1.1.zip /target/qcs9075-rb8-core-kit
     - docker rm build
     - /usr/local/bin/jf rt ping
-    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive x86-qcom-6.6.65-QLI.1.4-Ver.1.1_robotics-product-sdk-1.1.zip qli-ci/flashable-binaries/qirpsdk/qcs6490-rb3gen2-vision-kit/
+    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive x86-qcom-6.6.65-QLI.1.4-Ver.1.1_robotics-product-sdk-1.1.zip qli-ci/flashable-binaries/qirpsdk/qcs9075-rb8-core-kit/

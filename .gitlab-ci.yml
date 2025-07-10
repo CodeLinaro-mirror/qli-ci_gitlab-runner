@@ -65,7 +65,7 @@ build:
     - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/x86-qcom-6.6.90-QLI.1.5-Ver.1.1_qim-product-sdk-image-2.0.1.zip
     - unzip x86-qcom-6.6.90-QLI.1.5-Ver.1.1_qim-product-sdk-image-2.0.1.zip
     - rm -rf x86-qcom-6.6.90-QLI.1.5-Ver.1.1_qim-product-sdk-image-2.0.1.zip
-    - wet https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/x86-qcom-6.6.90-QLI.1.5-Ver.1.1_qim-product-sdk-artifacts-2.0.1.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/x86-qcom-6.6.90-QLI.1.5-Ver.1.1_qim-product-sdk-artifacts-2.0.1.zip
     - unzip -o x86-qcom-6.6.90-QLI.1.5-Ver.1.1_qim-product-sdk-artifacts-2.0.1.zip
     - rm -rf x86-qcom-6.6.90-QLI.1.5-Ver.1.1_qim-product-sdk-artifacts-2.0.1.zip
     - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/x86-qcom-6.6.90-QLI.1.5-Ver.1.1_qim-product-sdk-standardsdk-2.0.1.zip

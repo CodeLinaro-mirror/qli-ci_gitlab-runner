@@ -4,7 +4,7 @@ default:
     - dockerd -l fatal &
     - sleep 5
   tags:
-    - amd64-runner
+    - arm64-runner
 
 variables:
   KUBERNETES_CPU_REQUEST: 60
@@ -37,7 +37,7 @@ build:
     - URL="https://github.com/qualcomm-linux/qcom-manifest"
     - BRANCH="qcom-linux-scarthgap"
     - MANIFEST_FILE="${QCOM_RELEASE}.xml"
-    - MACHINE="qcs6490-rb3gen2-core-kit"
+    - MACHINE="qcs6490-rb3gen2-vision-kit"
     - ARCH="arm"
     - DISTRO="qcom-wayland"
     - IMAGE="qcom-multimedia-image"
@@ -49,33 +49,33 @@ build:
     # Docker Build & Run
     - docker build --build-arg USER=${USER} --build-arg UID=${UID} --build-arg GID=${GID} --no-cache -t ${DOCKER_TAG} .
     #- docker run --name build ${DOCKER_TAG} -u ${URL} -b ${BRANCH} -m ${MANIFEST_FILE} -M ${MACHINE} -d ${DISTRO} -i ${IMAGE} -w "${WORK_DIR}/${DOCKER_TAG}" -a ${ARCH}
-    #- mkdir -p /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
-    #- mkdir -p /target/qcs6490-rb3gen2-core-kit/sdk
-    #- mkdir -p /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
-    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
-    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. /target/qcs6490-rb3gen2-core-kit/sdk/
-    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
-    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/NOTICE /target/qcs6490-rb3gen2-core-kit/
-    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs6490-rb3gen2-core-kit/
-    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0.zip /target/qcs6490-rb3gen2-core-kit
-    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-image-2.1.0.zip /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-artifacts-2.1.0.zip /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-esdk-2.1.0.zip /target/qcs6490-rb3gen2-core-kit /target/qcs6490-rb3gen2-core-kit/sdk -i /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh -i /target/qcs6490-rb3gen2-core-kit/NOTICE -i /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-standardsdk-2.1.0.zip /target/qcs6490-rb3gen2-core-kit /target/qcs6490-rb3gen2-core-kit/sdk -i /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh -x /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh -i /target/qcs6490-rb3gen2-core-kit/NOTICE -i /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-image-2.1.0.zip
+    #- mkdir -p /target/qcs6490-rb3gen2-vision-kit/qcom-multimedia-image
+    #- mkdir -p /target/qcs6490-rb3gen2-vision-kit/sdk
+    #- mkdir -p /target/qcs6490-rb3gen2-vision-kit/qim_prod_sdk_artifacts
+    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-vision-kit/qcom-multimedia-image/. /target/qcs6490-rb3gen2-vision-kit/qcom-multimedia-image/
+    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. /target/qcs6490-rb3gen2-vision-kit/sdk/
+    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcs6490-rb3gen2-vision-kit/qim_prod_sdk_artifacts/
+    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/NOTICE /target/qcs6490-rb3gen2-vision-kit/
+    #- docker cp build:${WORK_DIR}/qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs6490-rb3gen2-vision-kit/
+    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0.zip /target/qcs6490-rb3gen2-vision-kit
+    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-image-2.1.0.zip /target/qcs6490-rb3gen2-vision-kit/qcom-multimedia-image /target/qcs6490-rb3gen2-vision-kit/NOTICE /target/qcs6490-rb3gen2-vision-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-artifacts-2.1.0.zip /target/qcs6490-rb3gen2-vision-kit/qim_prod_sdk_artifacts /target/qcs6490-rb3gen2-vision-kit/NOTICE /target/qcs6490-rb3gen2-vision-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-esdk-2.1.0.zip /target/qcs6490-rb3gen2-vision-kit /target/qcs6490-rb3gen2-vision-kit/sdk -i /target/qcs6490-rb3gen2-vision-kit/sdk/*-toolchain-ext-*.sh -i /target/qcs6490-rb3gen2-vision-kit/NOTICE -i /target/qcs6490-rb3gen2-vision-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    #- zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-standardsdk-2.1.0.zip /target/qcs6490-rb3gen2-vision-kit /target/qcs6490-rb3gen2-vision-kit/sdk -i /target/qcs6490-rb3gen2-vision-kit/sdk/*-toolchain-*.sh -x /target/qcs6490-rb3gen2-vision-kit/sdk/*-toolchain-ext-*.sh -i /target/qcs6490-rb3gen2-vision-kit/NOTICE -i /target/qcs6490-rb3gen2-vision-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-image-2.1.0.zip
     - unzip arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-image-2.1.0.zip
     - rm -rf arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-image-2.1.0.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-artifacts-2.1.0.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-artifacts-2.1.0.zip
     - unzip -o arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-artifacts-2.1.0.zip
     - rm -rf arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-artifacts-2.1.0.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-esdk-2.1.0.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-esdk-2.1.0.zip
     - unzip -o arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-esdk-2.1.0.zip
     - rm -rf arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-esdk-2.1.0.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-standardsdk-2.1.0.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-standardsdk-2.1.0.zip
     - unzip -o arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-standardsdk-2.1.0.zip
     - rm -rf arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-standardsdk-2.1.0.zip
     - tree target
     #- docker rm build
-    - zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0.zip target/qcs6490-rb3gen2-core-kit
+    - zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0.zip target/qcs6490-rb3gen2-vision-kit
     - /usr/local/bin/jf rt ping
-    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0.zip qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/
+    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive arm-qcom-6.6.97-QLI.1.6-Ver.1.0_qim-product-sdk-2.1.0.zip qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/

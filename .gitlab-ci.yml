@@ -38,7 +38,7 @@ build:
     - BRANCH="qcom-linux-scarthgap"
     - MANIFEST_FILE="${QCOM_RELEASE}.xml"
     - MACHINE="qcs9075-iq-9075-evk"
-    - ARCH="arm"
+    - ARCH="x86"
     - DISTRO="qcom-wayland"
     - IMAGE="qcom-multimedia-image"
     - USER=lnxbuild
@@ -57,25 +57,25 @@ build:
     #- docker cp build:${WORK_DIR}/qcom-6.6.90-qli.1.5-ver.1.0_qim-product-sdk-2.0.1_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcs9075-iq-9075-evk/qim_prod_sdk_artifacts/
     #- docker cp build:${WORK_DIR}/qcom-6.6.90-qli.1.5-ver.1.0_qim-product-sdk-2.0.1_20.04/NOTICE /target/qcs9075-iq-9075-evk/
     #- docker cp build:${WORK_DIR}/qcom-6.6.90-qli.1.5-ver.1.0_qim-product-sdk-2.0.1_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs9075-iq-9075-evk/
-    #- zip -r arm-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-2.0.1.zip /target/qcs9075-iq-9075-evk
-    #- zip -r arm-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-image-2.0.1.zip /target/qcs9075-iq-9075-evk/qcom-multimedia-image /target/qcs9075-iq-9075-evk/NOTICE /target/qcs9075-iq-9075-evk/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    #- zip -r arm-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-artifacts-2.0.1.zip /target/qcs9075-iq-9075-evk/qim_prod_sdk_artifacts /target/qcs9075-iq-9075-evk/NOTICE /target/qcs9075-iq-9075-evk/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    #- zip -r arm-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-esdk-2.0.1.zip /target/qcs9075-iq-9075-evk /target/qcs9075-iq-9075-evk/sdk -i /target/qcs9075-iq-9075-evk/sdk/*-toolchain-ext-*.sh -i /target/qcs9075-iq-9075-evk/NOTICE -i /target/qcs9075-iq-9075-evk/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    #- zip -r arm-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-standardsdk-2.0.1.zip /target/qcs9075-iq-9075-evk /target/qcs9075-iq-9075-evk/sdk -i /target/qcs9075-iq-9075-evk/sdk/*-toolchain-*.sh -x /target/qcs9075-iq-9075-evk/sdk/*-toolchain-ext-*.sh -i /target/qcs9075-iq-9075-evk/NOTICE -i /target/qcs9075-iq-9075-evk/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-image-1.0.zip
-    - unzip arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-image-1.0.zip
-    - rm -rf arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-image-1.0.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-artifacts-1.0.zip
-    - unzip -o arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-artifacts-1.0.zip
-    - rm -rf arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-artifacts-1.0.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-esdk-1.0.zip
-    - unzip -o arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-esdk-1.0.zip
-    - rm -rf arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-esdk-1.0.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-standardsdk-1.0.zip
-    - unzip -o arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-standardsdk-1.0.zip
-    - rm -rf arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-standardsdk-1.0.zip
+    #- zip -r x86-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-2.0.1.zip /target/qcs9075-iq-9075-evk
+    #- zip -r x86-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-image-2.0.1.zip /target/qcs9075-iq-9075-evk/qcom-multimedia-image /target/qcs9075-iq-9075-evk/NOTICE /target/qcs9075-iq-9075-evk/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    #- zip -r x86-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-artifacts-2.0.1.zip /target/qcs9075-iq-9075-evk/qim_prod_sdk_artifacts /target/qcs9075-iq-9075-evk/NOTICE /target/qcs9075-iq-9075-evk/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    #- zip -r x86-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-esdk-2.0.1.zip /target/qcs9075-iq-9075-evk /target/qcs9075-iq-9075-evk/sdk -i /target/qcs9075-iq-9075-evk/sdk/*-toolchain-ext-*.sh -i /target/qcs9075-iq-9075-evk/NOTICE -i /target/qcs9075-iq-9075-evk/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    #- zip -r x86-qcom-6.6.90-QLI.1.5-Ver.1.0_qim-product-sdk-standardsdk-2.0.1.zip /target/qcs9075-iq-9075-evk /target/qcs9075-iq-9075-evk/sdk -i /target/qcs9075-iq-9075-evk/sdk/*-toolchain-*.sh -x /target/qcs9075-iq-9075-evk/sdk/*-toolchain-ext-*.sh -i /target/qcs9075-iq-9075-evk/NOTICE -i /target/qcs9075-iq-9075-evk/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-image-1.0.zip
+    - unzip x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-image-1.0.zip
+    - rm -rf x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-image-1.0.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-artifacts-1.0.zip
+    - unzip -o x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-artifacts-1.0.zip
+    - rm -rf x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-artifacts-1.0.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-esdk-1.0.zip
+    - unzip -o x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-esdk-1.0.zip
+    - rm -rf x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-esdk-1.0.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-standardsdk-1.0.zip
+    - unzip -o x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-standardsdk-1.0.zip
+    - rm -rf x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-standardsdk-1.0.zip
     - tree target
     #- docker rm build
-    - zip -r arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-1.0.zip target/qcs9075-iq-9075-evk
+    - zip -r x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-1.0.zip target/qcs9075-iq-9075-evk
     - /usr/local/bin/jf rt ping
-    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive arm-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-1.0.zip qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/
+    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive x86-qcom-6.6.97-QLI.1.6-Ver.1.0_robotics-sdk-1.0.zip qli-ci/flashable-binaries/qirpsdk/qcs9075-iq-9075-evk/

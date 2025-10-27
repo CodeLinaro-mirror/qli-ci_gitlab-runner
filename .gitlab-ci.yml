@@ -55,9 +55,9 @@ build:
     - docker cp build:${WORK_DIR}/qcom-6.6.97-qli.1.6-ver.1.2.1_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. /target/qcs615-adp-air/sdk/
     - docker cp build:${WORK_DIR}/qcom-6.6.97-qli.1.6-ver.1.2.1_20.04/NOTICE /target/qcs615-adp-air/
     - docker cp build:${WORK_DIR}/qcom-6.6.97-qli.1.6-ver.1.2.1_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs615-adp-air/
-	- zip -r x86-qcom-6.6.97-QLI.1.6-Ver.1.2.1-image.zip /target/qcs615-adp-air/qcom-multimedia-image /target/qcs615-adp-air/NOTICE /target/qcs615-adp-air/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-	- zip -r x86-qcom-6.6.97-QLI.1.6-Ver.1.2.1-esdk.zip /target/qcs615-adp-air /target/qcs615-adp-air/sdk -i /target/qcs615-adp-air/sdk/*-toolchain-ext-*.sh -i /target/qcs615-adp-air/NOTICE -i /target/qcs615-adp-air/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - zip -r x86-qcom-6.6.97-QLI.1.6-Ver.1.2.1-image.zip /target/qcs615-adp-air/qcom-multimedia-image /target/qcs615-adp-air/NOTICE /target/qcs615-adp-air/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - zip -r x86-qcom-6.6.97-QLI.1.6-Ver.1.2.1-esdk.zip /target/qcs615-adp-air /target/qcs615-adp-air/sdk -i /target/qcs615-adp-air/sdk/*-toolchain-ext-*.sh -i /target/qcs615-adp-air/NOTICE -i /target/qcs615-adp-air/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - zip -r x86-qcom-6.6.97-QLI.1.6-Ver.1.2.1-standardsdk.zip /target/qcs615-adp-air /target/qcs615-adp-air/sdk -i /target/qcs615-adp-air/sdk/*-toolchain-*.sh -x /target/qcs615-adp-air/sdk/*-toolchain-ext-*.sh -i /target/qcs615-adp-air/NOTICE -i /target/qcs615-adp-air/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-	- docker rm build
+    - docker rm build
     - /usr/local/bin/jf rt ping
     - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive "x86-qcom-6.6.97-QLI.1.6-Ver.1.2.1*.zip" qli-ci/flashable-binaries/hwe/qcs615-adp-air/

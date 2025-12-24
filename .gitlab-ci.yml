@@ -37,7 +37,7 @@ build:
     - URL="https://github.com/qualcomm-linux/qcom-manifest"
     - BRANCH="qcom-linux-scarthgap"
     - MANIFEST_FILE="${QCOM_RELEASE}.xml"
-    - MACHINE="qcs6490-rb3gen2-vision-kit"
+    - MACHINE="qcs9075-iq-9075-evk"
     - ARCH="x86"
     - DISTRO="qcom-wayland"
     - IMAGE="qcom-multimedia-image"
@@ -48,20 +48,20 @@ build:
 
     # Docker Build & Run
     - docker build --build-arg USER=${USER} --build-arg UID=${UID} --build-arg GID=${GID} --no-cache -t ${DOCKER_TAG} .
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-image-2.2.1.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs9075-iq-9075-evk/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-image-2.2.1.zip
     - unzip x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-image-2.2.1.zip
     - rm -rf x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-image-2.2.1.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-artifacts-2.2.1.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs9075-iq-9075-evk/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-artifacts-2.2.1.zip
     - unzip -o x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-artifacts-2.2.1.zip
     - rm -rf x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-artifacts-2.2.1.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-esdk-2.2.1.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs9075-iq-9075-evk/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-esdk-2.2.1.zip
     - unzip -o x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-esdk-2.2.1.zip
     - rm -rf x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-esdk-2.2.1.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-standardsdk-2.2.1.zip
+    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qimpsdk/qcs9075-iq-9075-evk/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-standardsdk-2.2.1.zip
     - unzip -o x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-standardsdk-2.2.1.zip
     - rm -rf x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-standardsdk-2.2.1.zip
     - tree target
     #- docker rm build
-    - zip -r x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-2.2.1.zip target/qcs6490-rb3gen2-vision-kit
+    - zip -r x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-2.2.1.zip target/qcs9075-iq-9075-evk
     - /usr/local/bin/jf rt ping
-    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-2.2.1.zip qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-vision-kit/
+    - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive x86-qcom-6.6.116-QLI.1.7-Ver.1.1_qim-product-sdk-2.2.1.zip qli-ci/flashable-binaries/qimpsdk/qcs9075-iq-9075-evk/

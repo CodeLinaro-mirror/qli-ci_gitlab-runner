@@ -1,37 +1,71 @@
 default:
-  image: docker:25.0.3-dind
+  image: docker:25.0.3-dind  # Using Docker-in-Docker image
   before_script:
-    - dockerd -l fatal &
-    - sleep 5
+    - dockerd -l fatal &     # Start Docker daemon in background
+    - sleep 5                # Wait for Docker daemon to initialize
   tags:
-    - arm64-runner
+    - arm64-runner           # Specify the runner tag
 
+# Global variables for the pipeline
 variables:
+  # Kubernetes resource requests
   KUBERNETES_CPU_REQUEST: 60
   KUBERNETES_MEMORY_REQUEST: 256G
   KUBERNETES_EPHEMERAL_STORAGE_REQUEST: 500G
+  # Mount EFS volume at /data for persistent storage
+  KUBERNETES_POD_ANNOTATIONS_1: "MOUNT_EFS=/data"
+  
+  # Define SDK version variables for easier maintenance and updates
+  SDK_VERSION: qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-1.1
+  MACHINE: qcs6490-rb3gen2-vision-kit
+  ARCH: x86
+  
+  # Define persistent storage paths using the mounted EFS volume
+  CACHE_DIR: /data/cache     # Directory for caching Docker images and tools
+  DOWNLOADS_DIR: /data/downloads  # Directory for caching downloaded files
+  DOCKER_CACHE_DIR: /data/docker_cache  # Directory for Docker build cache
 
+# Define GitLab cache configuration
+# This helps preserve the cache directory between pipeline runs
+cache:
+  key: ${CI_COMMIT_REF_SLUG}  # Cache key based on branch name
+  paths:
+    - ${CACHE_DIR}/jfrog-cli  # Cache JFrog CLI installation
+
+# Main build job
 build:
   stage: build
-
   before_script:
-    - apk add --update curl && apk add --update git unzip zip && rm -rf /var/cache/apk/*
+    # Create persistent directories if they don't exist
+    - mkdir -p ${CACHE_DIR}/docker ${CACHE_DIR}/jfrog-cli ${DOWNLOADS_DIR} ${DOCKER_CACHE_DIR}
+    
+    # Install required packages in a single command to reduce layers
+    - apk add --update curl git unzip zip tree && rm -rf /var/cache/apk/*
+    
+    # Start Docker daemon in background
     - dockerd -l fatal &
-    # - docker login -u "$ART_DOCKER_USER" -p "$ART_DOCKER_PASS" $ART_DOCKER_REG
-    # Installing JFrog CLI
-    - curl -fL https://install-cli.jfrog.io | sh
-    - chmod +x /usr/local/bin/jf
+    - sleep 5  # Ensure Docker daemon is ready
+    
+    # Optimized JFrog CLI installation - only install if not already cached
+    - |
+      if [ ! -f "${CACHE_DIR}/jfrog-cli/jf" ]; then
+        echo "Installing JFrog CLI..."
+        curl -fL https://install-cli.jfrog.io | sh
+        mkdir -p ${CACHE_DIR}/jfrog-cli
+        cp /usr/local/bin/jf ${CACHE_DIR}/jfrog-cli/
+      else
+        echo "Using cached JFrog CLI..."
+        cp ${CACHE_DIR}/jfrog-cli/jf /usr/local/bin/
+        chmod +x /usr/local/bin/jf
+      fi
+    
     # Configure Artifactory instance with JFrog CLI
-    - pwd
-    - projFolder=$(pwd)
-    # - cd /usr/local/bin/
     - /usr/local/bin/jf --version
     - /usr/local/bin/jf c add artifactory-server --url=$ART_PLAT_URL --user=$ART_PLAT_USER --password=$ART_PLAT_PASS
     - /usr/local/bin/jf rt ping
 
-
   script:
-    # Variables
+    # Define variables for the build
     - QCOM_RELEASE=qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-1.1
     - DOCKER_TAG="qcom-6.6.116-qli.1.7-ver.1.1_robotics-sdk-ci-1.1_20.04"
     - URL="https://github.com/qualcomm-linux/qcom-manifest"
@@ -41,27 +75,71 @@ build:
     - ARCH="x86"
     - DISTRO="qcom-wayland"
     - IMAGE="qcom-multimedia-image"
-    - USER=lnxbuild
-    - UID=2366345
-    - GID=2366345
+    - USER=lnxbuild  # Match the USER in Dockerfile
+    - UID=2366345    # Match the UID in Dockerfile
+    - GID=2366345    # Match the GID in Dockerfile
     - WORK_DIR="/home/${USER}/app"
 
-    # Docker Build & Run
-    - docker build --build-arg USER=${USER} --build-arg UID=${UID} --build-arg GID=${GID} --no-cache -t ${DOCKER_TAG} .
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs6490-rb3gen2-vision-kit/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-image-1.1.zip
-    - unzip x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-image-1.1.zip
-    - rm -rf x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-image-1.1.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs6490-rb3gen2-vision-kit/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-artifacts-1.1.zip
-    - unzip -o x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-artifacts-1.1.zip
-    - rm -rf x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-artifacts-1.1.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs6490-rb3gen2-vision-kit/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-esdk-1.1.zip
-    - unzip -o x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-esdk-1.1.zip
-    - rm -rf x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-esdk-1.1.zip
-    - wget https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/qcs6490-rb3gen2-vision-kit/x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-standardsdk-1.1.zip
-    - unzip -o x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-standardsdk-1.1.zip
-    - rm -rf x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-standardsdk-1.1.zip
+    # Docker Build with caching
+    # This section optimizes Docker builds by using buildkit and cache mounts
+    - |
+      echo "Starting Docker build process with caching..."
+      
+      # Enable Docker BuildKit for better caching and performance
+      export DOCKER_BUILDKIT=1
+      
+      # Build Docker image with BuildKit cache
+      echo "Building Docker image..."
+      docker build \
+        --build-arg USER=${USER} \
+        --build-arg UID=${UID} \
+        --build-arg GID=${GID} \
+        --cache-from ${DOCKER_TAG} \
+        --build-arg BUILDKIT_INLINE_CACHE=1 \
+        -t ${DOCKER_TAG} .
+      
+      # Save Docker image to cache for future runs
+      echo "Saving Docker image to cache..."
+      mkdir -p ${CACHE_DIR}/docker
+      docker save ${DOCKER_TAG} > ${CACHE_DIR}/docker/image.tar
+
+    # Define a reusable function for downloading and extracting files
+    # This reduces code duplication and improves maintainability
+    - |
+      echo "Setting up download and extract function..."
+      download_and_extract() {
+        local file_name=$1
+        local file_path="${DOWNLOADS_DIR}/${file_name}"
+        
+        # Check if file exists in cache
+        if [ ! -f "${file_path}" ]; then
+          echo "Downloading ${file_name}..."
+          wget -P ${DOWNLOADS_DIR} https://artifacts.codelinaro.org/artifactory/qli-ci/flashable-binaries/qirpsdk/${MACHINE}/${file_name}
+        else
+          echo "Using cached ${file_name}..."
+        fi
+        
+        echo "Extracting ${file_name}..."
+        unzip -o ${DOWNLOADS_DIR}/${file_name}
+      }
+
+    # Download and extract SDK components using the function
+    # This leverages the cache to avoid redundant downloads
+    - echo "Processing SDK components..."
+    - download_and_extract "x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-image-1.1.zip"
+    - download_and_extract "x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-artifacts-1.1.zip"
+    - download_and_extract "x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-esdk-1.1.zip"
+    - download_and_extract "x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-standardsdk-1.1.zip"
+    
+    # Verify target directory contents
+    - echo "Verifying extracted contents..."
     - tree target
-    #- docker rm build
+    
+    # Create final package
+    - echo "Creating final ZIP package..."
     - zip -r x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-1.1.zip target/qcs6490-rb3gen2-vision-kit
+    
+    # Upload to Artifactory
+    - echo "Uploading to Artifactory..."
     - /usr/local/bin/jf rt ping
     - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive x86-qcom-6.6.116-QLI.1.7-Ver.1.1_robotics-sdk-1.1.zip qli-ci/flashable-binaries/qirpsdk/qcs6490-rb3gen2-vision-kit/

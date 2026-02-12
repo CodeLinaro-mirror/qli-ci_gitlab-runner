@@ -4,7 +4,7 @@ default:
     - dockerd -l fatal &     # Start Docker daemon in background
     - sleep 5                # Wait for Docker daemon to initialize
   tags:
-    - amd64-runner           # Using amd64-runner for better performance
+    - amd64-runner           # Using amd64-runner from pasted code
 
 # Global variables for the pipeline
 variables:
@@ -15,202 +15,129 @@ variables:
   # Mount EFS volume at /data for persistent storage
   KUBERNETES_POD_ANNOTATIONS_1: "MOUNT_EFS=/data"
   
-  # SDK version and configuration
-  SDK_VERSION_BASE: qcom-6.6.116-QLI.1.7-Ver.1.0
-  SDK_NAME: qim-product-sdk
-  SDK_VERSION: 2.2.0
-  FULL_SDK_VERSION: ${SDK_VERSION_BASE}_${SDK_NAME}-${SDK_VERSION}
-  DOCKER_TAG: "${SDK_VERSION_BASE}_${SDK_NAME}-${SDK_VERSION}_20.04"
-  
-  # Build configuration
+  # Define SDK version variables for easier maintenance and updates
+  SDK_VERSION: qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-2.2.0
   MACHINE: qcs6490-rb3gen2-core-kit
   ARCH: x86
-  DISTRO: qcom-wayland
-  IMAGE: qcom-multimedia-image
   
-  # Git repository configuration
-  GIT_URL: "https://github.com/qualcomm-linux/qcom-manifest"
-  GIT_BRANCH: "qcom-linux-scarthgap"
-  
-  # Docker user configuration
-  USER: lnxbuild
-  UID: 2366345
-  GID: 2366345
-  
-  # Paths configuration
-  CACHE_DIR: /data/cache
-  DOWNLOADS_DIR: /data/downloads
-  DOCKER_CACHE_DIR: /data/docker_cache
-  WORK_DIR: "/home/${USER}/app"
-  TARGET_DIR: /target/${MACHINE}
-  BUILD_DIR: "${WORK_DIR}/${DOCKER_TAG}"
-  DEPLOY_PATH: "${BUILD_DIR}/build-${DISTRO}/tmp-glibc/deploy"
-  
-  # Artifact paths
-  ARTIFACT_PREFIX: "${ARCH}-${SDK_VERSION_BASE}_${SDK_NAME}"
-  ARTIFACTORY_PATH: "qli-ci/flashable-binaries/qimpsdk/${MACHINE}"
+  # Define persistent storage paths using the mounted EFS volume
+  CACHE_DIR: /data/cache     # Directory for caching Docker images and tools
+  DOWNLOADS_DIR: /data/downloads  # Directory for caching downloaded files
+  DOCKER_CACHE_DIR: /data/docker_cache  # Directory for Docker build cache
 
 # Define GitLab cache configuration
+# This helps preserve the cache directory between pipeline runs
 cache:
-  key: ${CI_COMMIT_REF_SLUG}
+  key: ${CI_COMMIT_REF_SLUG}  # Cache key based on branch name
   paths:
-    - ${CACHE_DIR}/jfrog-cli
-    - ${CACHE_DIR}/docker
+    - ${CACHE_DIR}/jfrog-cli  # Cache JFrog CLI installation
 
 # Main build job
 build:
   stage: build
   before_script:
-    # Create persistent directories
-    - mkdir -p ${CACHE_DIR}/{docker,jfrog-cli} ${DOWNLOADS_DIR} ${DOCKER_CACHE_DIR}
+    # Create persistent directories if they don't exist
+    - mkdir -p ${CACHE_DIR}/docker ${CACHE_DIR}/jfrog-cli ${DOWNLOADS_DIR} ${DOCKER_CACHE_DIR}
     
-    # Install required packages
-    - apk add --update curl git unzip zip tree jq parallel && rm -rf /var/cache/apk/*
+    # Install required packages in a single command to reduce layers
+    - apk add --update curl git unzip zip tree && rm -rf /var/cache/apk/*
     
-    # Start Docker daemon
+    # Start Docker daemon in background
     - dockerd -l fatal &
-    - sleep 5
+    - sleep 5  # Ensure Docker daemon is ready
     
-    # Setup JFrog CLI with caching
+    # Optimized JFrog CLI installation - only install if not already cached
     - |
-      setup_jfrog_cli() {
-        if [ ! -f "${CACHE_DIR}/jfrog-cli/jf" ]; then
-          echo "Installing JFrog CLI..."
-          curl -fL https://install-cli.jfrog.io | sh
-          mkdir -p ${CACHE_DIR}/jfrog-cli
-          cp /usr/local/bin/jf ${CACHE_DIR}/jfrog-cli/
-        else
-          echo "Using cached JFrog CLI..."
-          cp ${CACHE_DIR}/jfrog-cli/jf /usr/local/bin/
-          chmod +x /usr/local/bin/jf
-        fi
-        
-        # Configure Artifactory
-        /usr/local/bin/jf --version
-        /usr/local/bin/jf c add artifactory-server --url=$ART_PLAT_URL --user=$ART_PLAT_USER --password=$ART_PLAT_PASS
-        /usr/local/bin/jf rt ping
-      }
-      
-      setup_jfrog_cli
+      if [ ! -f "${CACHE_DIR}/jfrog-cli/jf" ]; then
+        echo "Installing JFrog CLI..."
+        curl -fL https://install-cli.jfrog.io | sh
+        mkdir -p ${CACHE_DIR}/jfrog-cli
+        cp /usr/local/bin/jf ${CACHE_DIR}/jfrog-cli/
+      else
+        echo "Using cached JFrog CLI..."
+        cp ${CACHE_DIR}/jfrog-cli/jf /usr/local/bin/
+        chmod +x /usr/local/bin/jf
+      fi
+    
+    # Configure Artifactory instance with JFrog CLI
+    - /usr/local/bin/jf --version
+    - /usr/local/bin/jf c add artifactory-server --url=$ART_PLAT_URL --user=$ART_PLAT_USER --password=$ART_PLAT_PASS
+    - /usr/local/bin/jf rt ping
 
   script:
-    # Setup helper functions
-    - |
-      # Error handling function
-      handle_error() {
-        local exit_code=$?
-        local error_msg="$1"
-        if [ $exit_code -ne 0 ]; then
-          echo "ERROR: ${error_msg} (Exit code: ${exit_code})"
-          # Clean up resources
-          docker rm -f build 2>/dev/null || true
-          exit $exit_code
-        fi
-      }
-      
-      # Function to create directories
-      create_target_dirs() {
-        echo "Creating target directories..."
-        mkdir -p ${TARGET_DIR}/{qcom-multimedia-image,sdk,qim_prod_sdk_artifacts}
-      }
-      
-      # Function to copy artifacts from Docker container
-      copy_artifacts() {
-        echo "Copying artifacts from container..."
-        docker cp build:${DEPLOY_PATH}/images/${MACHINE}/${IMAGE}/. ${TARGET_DIR}/${IMAGE}/
-        handle_error "Failed to copy image artifacts"
-        
-        docker cp build:${DEPLOY_PATH}/sdk/. ${TARGET_DIR}/sdk/
-        handle_error "Failed to copy SDK artifacts"
-        
-        docker cp build:${DEPLOY_PATH}/qim_prod_sdk_artifacts/. ${TARGET_DIR}/qim_prod_sdk_artifacts/
-        handle_error "Failed to copy SDK product artifacts"
-        
-        docker cp build:${BUILD_DIR}/NOTICE ${TARGET_DIR}/
-        docker cp build:${BUILD_DIR}/NO.LOGIN.BINARY.LICENSE.QTI.pdf ${TARGET_DIR}/
-      }
-      
-      # Function to create ZIP packages in parallel
-      create_zip_packages() {
-        echo "Creating ZIP packages in parallel..."
-        
-        # Define zip commands
-        cat > /tmp/zip_commands.txt << EOF
-        zip -r ${ARTIFACT_PREFIX}-image-${SDK_VERSION}.zip ${TARGET_DIR}/${IMAGE} ${TARGET_DIR}/NOTICE ${TARGET_DIR}/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-        zip -r ${ARTIFACT_PREFIX}-artifacts-${SDK_VERSION}.zip ${TARGET_DIR}/qim_prod_sdk_artifacts ${TARGET_DIR}/NOTICE ${TARGET_DIR}/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-        zip -r ${ARTIFACT_PREFIX}-esdk-${SDK_VERSION}.zip ${TARGET_DIR} ${TARGET_DIR}/sdk -i ${TARGET_DIR}/sdk/*-toolchain-ext-*.sh -i ${TARGET_DIR}/NOTICE -i ${TARGET_DIR}/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-        zip -r ${ARTIFACT_PREFIX}-standardsdk-${SDK_VERSION}.zip ${TARGET_DIR} ${TARGET_DIR}/sdk -i ${TARGET_DIR}/sdk/*-toolchain-*.sh -x ${TARGET_DIR}/sdk/*-toolchain-ext-*.sh -i ${TARGET_DIR}/NOTICE -i ${TARGET_DIR}/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-        EOF
-        
-        # Run zip commands in parallel
-        cat /tmp/zip_commands.txt | parallel -j 4
-        handle_error "Failed to create ZIP packages"
-      }
-      
-      # Function to upload artifacts to Artifactory
-      upload_to_artifactory_DONTUSEYET() {
-        echo "Uploading artifacts to Artifactory..."
-        /usr/local/bin/jf rt ping
-        /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive "${ARTIFACT_PREFIX}-*-${SDK_VERSION}.zip" ${ARTIFACTORY_PATH}/
-        handle_error "Failed to upload artifacts to Artifactory"
-      }
+    # Define variables for the build
+    - QCOM_RELEASE=qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-2.2.0
+    - DOCKER_TAG="qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04"
+    - URL="https://github.com/qualcomm-linux/qcom-manifest"
+    - BRANCH="qcom-linux-scarthgap"
+    - MANIFEST_FILE="${QCOM_RELEASE}.xml"
+    - MACHINE="qcs6490-rb3gen2-core-kit"
+    - ARCH="x86"
+    - DISTRO="qcom-wayland"
+    - IMAGE="qcom-multimedia-image"
+    - USER=lnxbuild  # Match the USER in Dockerfile
+    - UID=2366345    # Match the UID in Dockerfile
+    - GID=2366345    # Match the GID in Dockerfile
+    - WORK_DIR="/home/${USER}/app"
 
-    # Build and run Docker container
+    # Docker Build with caching
+    # This section optimizes Docker builds by using buildkit and cache mounts
     - |
-      echo "Building Docker image with optimized caching..."
+      echo "Starting Docker build process with caching..."
       
-      # Check if cached image exists
-      if [ -f "${CACHE_DIR}/docker/image.tar" ]; then
-        echo "Loading cached Docker image..."
-        docker load < ${CACHE_DIR}/docker/image.tar || echo "No valid cache found, building fresh"
-      fi
-      
-      # Enable BuildKit for better performance
+      # Enable Docker BuildKit for better caching and performance
       export DOCKER_BUILDKIT=1
       
-      # Build Docker image with optimized parameters
+      # Build Docker image with BuildKit cache
+      echo "Building Docker image..."
       docker build \
         --build-arg USER=${USER} \
         --build-arg UID=${UID} \
         --build-arg GID=${GID} \
         --cache-from ${DOCKER_TAG} \
         --build-arg BUILDKIT_INLINE_CACHE=1 \
-        --network=host \
         -t ${DOCKER_TAG} .
-      handle_error "Docker build failed"
       
-      # Save image to cache
+      # Save Docker image to cache for future runs
       echo "Saving Docker image to cache..."
+      mkdir -p ${CACHE_DIR}/docker
       docker save ${DOCKER_TAG} > ${CACHE_DIR}/docker/image.tar
-      
-      # Run Docker container with optimized parameters
-      echo "Running Docker container to build SDK..."
-      docker run --name build \
-        --network=host \
-        --shm-size=4g \
-        ${DOCKER_TAG} \
-        -u ${GIT_URL} \
-        -b ${GIT_BRANCH} \
-        -m ${FULL_SDK_VERSION}.xml \
-        -M ${MACHINE} \
-        -d ${DISTRO} \
-        -i ${IMAGE} \
-        -w "${BUILD_DIR}" \
-        -a ${ARCH}
-      handle_error "Docker run failed"
 
-    # Process artifacts
-    - create_target_dirs
-    - copy_artifacts
-    - create_zip_packages
-    
-    # Clean up and upload
-    - docker rm build
-    # - upload_to_artifactory
-    
-    # Print summary
+    # Run the Docker container to build the SDK
     - |
-      echo "Build completed successfully!"
-      echo "Created packages:"
-      ls -lh ${ARTIFACT_PREFIX}-*-${SDK_VERSION}.zip
-      echo "Uploaded to: ${ARTIFACTORY_PATH}"
+      echo "Running Docker container to build SDK..."
+      docker run --name build ${DOCKER_TAG} -u ${URL} -b ${BRANCH} -m ${MANIFEST_FILE} -M ${MACHINE} -d ${DISTRO} -i ${IMAGE} -w "${WORK_DIR}/${DOCKER_TAG}" -a ${ARCH}
+      
+      # Create target directories
+      mkdir -p /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
+      mkdir -p /target/qcs6490-rb3gen2-core-kit/sdk
+      mkdir -p /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
+      
+      # Copy build artifacts from container
+      echo "Copying build artifacts from container..."
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. /target/qcs6490-rb3gen2-core-kit/sdk/
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE /target/qcs6490-rb3gen2-core-kit/
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs6490-rb3gen2-core-kit/
+      
+      # Clean up container
+      docker rm build
+
+    # Create ZIP packages
+    - |
+      echo "Creating ZIP packages..."
+      zip -r x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+      zip -r x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+      zip -r x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip /target/qcs6490-rb3gen2-core-kit /target/qcs6490-rb3gen2-core-kit/sdk -i /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh -i /target/qcs6490-rb3gen2-core-kit/NOTICE -i /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+      zip -r x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip /target/qcs6490-rb3gen2-core-kit /target/qcs6490-rb3gen2-core-kit/sdk -i /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh -x /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh -i /target/qcs6490-rb3gen2-core-kit/NOTICE -i /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    
+    # Verify target directory contents
+    - echo "Verifying created packages..."
+    - ls -la x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk*-2.2.0.zip
+    
+    # Upload to Artifactory
+    - echo "Uploading to Artifactory..."
+    - /usr/local/bin/jf rt ping
+    - echo "Skipping upload step"
+    # - /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive "x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk*-2.2.0.zip" qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/

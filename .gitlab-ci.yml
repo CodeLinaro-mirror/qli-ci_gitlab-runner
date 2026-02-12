@@ -32,10 +32,10 @@ variables:
   
   # Docker build variables
   DOCKER_TAG: "qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04"
-  USER: lnxbuild  # Match the USER in Dockerfile
-  UID: 2366345    # Match the UID in Dockerfile
-  GID: 2366345    # Match the GID in Dockerfile
-  WORK_DIR: "/home/${USER}/app"
+  DOCKER_USER: lnxbuild  # Match the USER in Dockerfile
+  DOCKER_UID: 2366345    # Match the UID in Dockerfile
+  DOCKER_GID: 2366345    # Match the GID in Dockerfile
+  WORK_DIR: "/home/lnxbuild/app"
   
   # Build variables
   URL: "https://github.com/qualcomm-linux/qcom-manifest"
@@ -141,9 +141,9 @@ prepare_docker:
         export DOCKER_BUILDKIT=1
         
         time_cmd "Docker build" docker build \
-          --build-arg USER=${USER} \
-          --build-arg UID=${UID} \
-          --build-arg GID=${GID} \
+          --build-arg USER=${DOCKER_USER} \
+          --build-arg UID=${DOCKER_UID} \
+          --build-arg GID=${DOCKER_GID} \
           --build-arg BUILDKIT_INLINE_CACHE=1 \
           --mount=type=cache,target=/var/cache/apk \
           -t ${DOCKER_TAG} .

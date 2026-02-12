@@ -1,3 +1,6 @@
+# Optimized GitLab CI configuration for faster builds
+# This configuration reduces build time by implementing caching, parallelization, and other optimizations
+
 stages:
   - prepare
   - build
@@ -14,27 +17,27 @@ variables:
   KUBERNETES_POD_ANNOTATIONS_1: "MOUNT_EFS=/data"
   
   # Define SDK version variables for easier maintenance and updates
-  SDK_VERSION: qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-2.2.0
-  MACHINE: qcs6490-rb3gen2-core-kit
-  ARCH: x86
-  DISTRO: qcom-wayland
-  IMAGE: qcom-multimedia-image
+  SDK_VERSION: "qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-2.2.0"
+  MACHINE: "qcs6490-rb3gen2-core-kit"
+  ARCH: "x86"
+  DISTRO: "qcom-wayland"
+  IMAGE: "qcom-multimedia-image"
   
   # Define persistent storage paths using the mounted EFS volume
-  CACHE_DIR: /data/cache/${CI_RUNNER_EXECUTABLE_ARCH}     # Architecture-specific cache directory
-  DOWNLOADS_DIR: /data/downloads  # Directory for caching downloaded files
-  DOCKER_CACHE_DIR: /data/docker_cache/${CI_RUNNER_EXECUTABLE_ARCH}  # Architecture-specific Docker cache
-  SSTATE_DIR: /data/sstate-cache/${CI_RUNNER_EXECUTABLE_ARCH}  # Yocto sstate cache
+  CACHE_DIR: "/data/cache/${CI_RUNNER_EXECUTABLE_ARCH}"     # Architecture-specific cache directory
+  DOWNLOADS_DIR: "/data/downloads"  # Directory for caching downloaded files
+  DOCKER_CACHE_DIR: "/data/docker_cache/${CI_RUNNER_EXECUTABLE_ARCH}"  # Architecture-specific Docker cache
+  SSTATE_DIR: "/data/sstate-cache/${CI_RUNNER_EXECUTABLE_ARCH}"  # Yocto sstate cache
   
   # Yocto build optimization variables
-  BB_NUMBER_THREADS: 56  # Slightly less than requested CPUs
+  BB_NUMBER_THREADS: "56"  # Slightly less than requested CPUs
   PARALLEL_MAKE: "-j 56"  # Parallel make jobs
   
   # Docker build variables
   DOCKER_TAG: "qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04"
-  DOCKER_USER: lnxbuild  # Match the USER in Dockerfile
-  DOCKER_UID: 2366345    # Match the UID in Dockerfile
-  DOCKER_GID: 2366345    # Match the GID in Dockerfile
+  DOCKER_USER: "lnxbuild"  # Match the USER in Dockerfile
+  DOCKER_UID: "2366345"    # Match the UID in Dockerfile
+  DOCKER_GID: "2366345"    # Match the GID in Dockerfile
   WORK_DIR: "/home/lnxbuild/app"
   
   # Build variables
@@ -44,9 +47,9 @@ variables:
 
 # Define GitLab cache configuration
 cache:
-  key: ${CI_COMMIT_REF_SLUG}-${CI_RUNNER_EXECUTABLE_ARCH}
+  key: "${CI_COMMIT_REF_SLUG}-${CI_RUNNER_EXECUTABLE_ARCH}"
   paths:
-    - ${CACHE_DIR}/jfrog-cli  # Cache JFrog CLI installation
+    - "${CACHE_DIR}/jfrog-cli"  # Cache JFrog CLI installation
 
 # Common setup for all jobs
 .setup_common:
@@ -62,7 +65,7 @@ cache:
     - sleep 5                # Wait for Docker daemon to initialize
     
     # Create persistent directories if they don't exist
-    - mkdir -p ${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH} ${DOWNLOADS_DIR} ${DOCKER_CACHE_DIR} ${SSTATE_DIR}
+    - mkdir -p "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}" "${DOWNLOADS_DIR}" "${DOCKER_CACHE_DIR}" "${SSTATE_DIR}"
     
     # Define a function for error handling
     - |
@@ -140,28 +143,35 @@ prepare_docker:
         # Enable Docker BuildKit for better caching and performance
         export DOCKER_BUILDKIT=1
         
+        # Debug: Print Docker build arguments
+        echo "Docker build arguments:"
+        echo "USER=${DOCKER_USER}"
+        echo "UID=${DOCKER_UID}"
+        echo "GID=${DOCKER_GID}"
+        echo "DOCKER_TAG=${DOCKER_TAG}"
+        
         time_cmd "Docker build" docker build \
-          --build-arg USER=${DOCKER_USER} \
-          --build-arg UID=${DOCKER_UID} \
-          --build-arg GID=${DOCKER_GID} \
+          --build-arg USER="${DOCKER_USER}" \
+          --build-arg UID="${DOCKER_UID}" \
+          --build-arg GID="${DOCKER_GID}" \
           --build-arg BUILDKIT_INLINE_CACHE=1 \
           --mount=type=cache,target=/var/cache/apk \
-          -t ${DOCKER_TAG} .
+          -t "${DOCKER_TAG}" .
         handle_error "Docker build failed"
         
         # Save Docker image to cache for future runs
         echo "Saving Docker image to architecture-specific cache..."
-        mkdir -p ${CACHE_DIR}/docker
-        time_cmd "Docker save" docker save ${DOCKER_TAG} > ${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar
+        mkdir -p "${CACHE_DIR}/docker"
+        time_cmd "Docker save" docker save "${DOCKER_TAG}" > "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
         handle_error "Failed to save Docker image to cache"
       else
         echo "Using cached Docker image"
-        time_cmd "Docker load" docker load < ${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar
+        time_cmd "Docker load" docker load < "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
         handle_error "Failed to load Docker image from cache"
       fi
   artifacts:
     paths:
-      - ${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar
+      - "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
     expire_in: 1 day
 
 # Main build job
@@ -174,8 +184,11 @@ build:
     - apk add --update curl git unzip zip tree && rm -rf /var/cache/apk/*
     
     # Load Docker image from cache
-    - time_cmd "Docker load" docker load < ${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar
+    - time_cmd "Docker load" docker load < "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
     - handle_error "Failed to load Docker image from cache"
+    
+    # Verify Docker image is loaded
+    - docker images
     
     # Install JFrog CLI
     - |
@@ -207,25 +220,28 @@ build:
     # Run the Docker container to build the SDK
     - |
       echo "Running Docker container to build SDK..."
+      echo "Docker tag: ${DOCKER_TAG}"
+      docker images | grep "${DOCKER_TAG}" || echo "Docker image not found!"
+      
       time_cmd "Docker run" docker run --name build \
         --shm-size=8g \
-        -v ${DOWNLOADS_DIR}:/downloads \
-        -v ${SSTATE_DIR}:/sstate-cache \
-        -v ${BUILD_DIR}:/build-cache \
+        -v "${DOWNLOADS_DIR}":/downloads \
+        -v "${SSTATE_DIR}":/sstate-cache \
+        -v "${BUILD_DIR}":/build-cache \
         -e DL_DIR=/downloads \
         -e SSTATE_DIR=/sstate-cache \
-        -e BB_NUMBER_THREADS=${BB_NUMBER_THREADS} \
-        -e PARALLEL_MAKE=${PARALLEL_MAKE} \
-        -e USE_INCREMENTAL=${USE_INCREMENTAL} \
-        ${DOCKER_TAG} \
-        -u ${URL} \
-        -b ${BRANCH} \
-        -m ${MANIFEST_FILE} \
-        -M ${MACHINE} \
-        -d ${DISTRO} \
-        -i ${IMAGE} \
+        -e BB_NUMBER_THREADS="${BB_NUMBER_THREADS}" \
+        -e PARALLEL_MAKE="${PARALLEL_MAKE}" \
+        -e USE_INCREMENTAL="${USE_INCREMENTAL}" \
+        "${DOCKER_TAG}" \
+        -u "${URL}" \
+        -b "${BRANCH}" \
+        -m "${MANIFEST_FILE}" \
+        -M "${MACHINE}" \
+        -d "${DISTRO}" \
+        -i "${IMAGE}" \
         -w "${WORK_DIR}/${DOCKER_TAG}" \
-        -a ${ARCH}
+        -a "${ARCH}"
       handle_error "Docker run failed"
       
       # Create target directories
@@ -250,7 +266,7 @@ build:
       # Save build directory for future incremental builds
       if [ "$USE_INCREMENTAL" = false ]; then
         echo "Saving build directory for future incremental builds"
-        docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/. ${BUILD_DIR}/
+        docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/. "${BUILD_DIR}"/
       fi
       
       # Clean up container

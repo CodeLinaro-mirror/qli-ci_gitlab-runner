@@ -148,7 +148,7 @@ build:
       }
       
       # Function to upload artifacts to Artifactory
-      upload_to_artifactory() {
+      upload_to_artifactory_DONTUSEYET() {
         echo "Uploading artifacts to Artifactory..."
         /usr/local/bin/jf rt ping
         /usr/local/bin/jf rt u --detailed-summary --flat=false --recursive "${ARTIFACT_PREFIX}-*-${SDK_VERSION}.zip" ${ARTIFACTORY_PATH}/

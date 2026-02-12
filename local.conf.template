@@ -1,0 +1,52 @@
+# Local configuration for optimized Yocto builds
+
+# Parallel build settings
+BB_NUMBER_THREADS = "${BB_NUMBER_THREADS}"
+PARALLEL_MAKE = "${PARALLEL_MAKE}"
+
+# Cache directories
+DL_DIR = "${DL_DIR}"
+SSTATE_DIR = "${SSTATE_DIR}"
+
+# Enable shared state cache
+BB_HASHSERVE = "auto"
+BB_HASHSERVE_UPSTREAM = "hashserv.yocto.io:8687"
+
+# Network optimizations
+CONNECTIVITY_CHECK_URIS = ""
+MIRRORS += "\
+    git://.*/.* https://downloads.yoctoproject.org/mirror/sources/ \n \
+    ftp://.*/.* https://downloads.yoctoproject.org/mirror/sources/ \n \
+    http://.*/.* https://downloads.yoctoproject.org/mirror/sources/ \n \
+    https://.*/.* https://downloads.yoctoproject.org/mirror/sources/ \n \
+"
+
+# Build optimizations
+INHERIT += "rm_work"
+INHERIT += "buildhistory"
+BUILDHISTORY_COMMIT = "0"
+
+# Disk space optimizations
+INHERIT += "buildstats"
+INHERIT += "buildstats-summary"
+
+# Package optimizations
+PACKAGE_CLASSES ?= "package_ipk"
+
+# Image features
+EXTRA_IMAGE_FEATURES ?= "debug-tweaks"
+
+# SDK optimizations
+SDK_EXT_TYPE = "minimal"
+SDK_INCLUDE_TOOLCHAIN = "1"
+
+# Runtime optimizations
+DISTRO_FEATURES_append = " pam systemd"
+VIRTUAL-RUNTIME_init_manager = "systemd"
+VIRTUAL-RUNTIME_initscripts = ""
+DISTRO_FEATURES_BACKFILL_CONSIDERED = "sysvinit"
+
+# Debug optimizations
+INHIBIT_PACKAGE_STRIP = "0"
+INHIBIT_PACKAGE_DEBUG_SPLIT = "0"
+DEBUG_BUILD = "0"

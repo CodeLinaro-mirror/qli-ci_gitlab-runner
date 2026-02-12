@@ -1,0 +1,33 @@
+# Ignore directories that shouldn't be sent to Docker daemon
+.git/
+.gitlab/
+.github/
+downloads/
+sstate-cache/
+build-cache/
+target/
+tmp/
+*.zip
+*.tar
+*.tar.gz
+*.tar.bz2
+*.tar.xz
+*.log
+*.tmp
+
+# Ignore CI/CD files
+.gitlab-ci.yml
+.github/workflows/
+
+# Ignore documentation
+*.md
+LICENSE
+NOTICE
+*.pdf
+
+# Ignore editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

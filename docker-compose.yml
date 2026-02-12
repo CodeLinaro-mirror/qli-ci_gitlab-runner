@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  builder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USER: lnxbuild
+        UID: 2366345
+        GID: 2366345
+    image: qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04
+    volumes:
+      - ./downloads:/downloads
+      - ./sstate-cache:/sstate-cache
+      - ./build-cache:/build-cache
+    environment:
+      - DL_DIR=/downloads
+      - SSTATE_DIR=/sstate-cache
+      - BB_NUMBER_THREADS=8
+      - PARALLEL_MAKE=-j8
+      - USE_INCREMENTAL=true
+    command:
+      - -u
+      - https://github.com/qualcomm-linux/qcom-manifest
+      - -b
+      - qcom-linux-scarthgap
+      - -m
+      - qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-2.2.0.xml
+      - -M
+      - qcs6490-rb3gen2-core-kit
+      - -d
+      - qcom-wayland
+      - -i
+      - qcom-multimedia-image
+      - -w
+      - /home/lnxbuild/app/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04
+      - -a
+      - x86

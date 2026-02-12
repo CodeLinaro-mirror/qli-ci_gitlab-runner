@@ -84,7 +84,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     sudo \
     vim \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /tmp/* /var/tmp/*
 
 # Install repo tool
 RUN wget -qP /usr/local/bin https://storage.googleapis.com/git-repo-downloads/repo \

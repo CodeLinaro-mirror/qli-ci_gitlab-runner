@@ -1,5 +1,4 @@
 stages:
-  - prepare_base
   - prepare
   - build
   - package
@@ -42,9 +41,6 @@ variables:
   URL: "https://github.com/qualcomm-linux/qcom-manifest"
   BRANCH: "qcom-linux-scarthgap"
   MANIFEST_FILE: "qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-2.2.0.xml"
-  
-  # Docker registry
-  DOCKER_REGISTRY: "${CI_REGISTRY}"
 
 # Define GitLab cache configuration
 cache:
@@ -62,9 +58,6 @@ cache:
         export CI_RUNNER_EXECUTABLE_ARCH=$(uname -m)
         echo "CI_RUNNER_EXECUTABLE_ARCH not set, detected architecture: ${CI_RUNNER_EXECUTABLE_ARCH}"
       fi
-    # Copy daemon.json to configure Docker
-    - mkdir -p /etc/docker
-    - cp daemon.json /etc/docker/daemon.json
     - dockerd -l fatal &     # Start Docker daemon in background
     - sleep 5                # Wait for Docker daemon to initialize
     
@@ -117,37 +110,6 @@ cache:
   tags:
     - amd64-runner
 
-# Weekly job to build base Docker image
-prepare_base_image:
-  extends: .setup_common
-  stage: prepare_base
-  script:
-    # Install required packages
-    - apk add --update curl git && rm -rf /var/cache/apk/*
-    
-    # Build base Docker image
-    - |
-      echo "Building base Docker image..."
-      export DOCKER_BUILDKIT=1
-      
-      time_cmd "Docker build base" docker build \
-        --build-arg BUILDKIT_INLINE_CACHE=1 \
-        --mount=type=cache,target=/var/cache/apt \
-        --mount=type=cache,target=/var/lib/apt \
-        -t "${DOCKER_REGISTRY}/${DOCKER_TAG}-base:latest" \
-        -f Dockerfile.base .
-      handle_error "Docker build base failed"
-      
-      # Login to Docker registry
-      echo "${CI_REGISTRY_PASSWORD}" | docker login -u "${CI_REGISTRY_USER}" --password-stdin "${CI_REGISTRY}"
-      
-      # Push base image to registry
-      time_cmd "Docker push base" docker push "${DOCKER_REGISTRY}/${DOCKER_TAG}-base:latest"
-      handle_error "Failed to push base Docker image"
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "schedule"'  # Run only on scheduled pipelines
-    - if: '$CI_COMMIT_MESSAGE =~ /\[rebuild-base\]/'  # Or when explicitly requested
-
 # Prepare Docker image job
 prepare_docker:
   extends: .setup_common
@@ -172,15 +134,9 @@ prepare_docker:
         REBUILD_DOCKER=true
       fi
       
-      # Try to pull base image from registry
-      echo "${CI_REGISTRY_PASSWORD}" | docker login -u "${CI_REGISTRY_USER}" --password-stdin "${CI_REGISTRY}" || true
-      docker pull "${DOCKER_REGISTRY}/${DOCKER_TAG}-base:latest" || echo "Base image not found, will build from scratch"
-      
       # Build Docker image if needed
       if [ "$REBUILD_DOCKER" = true ]; then
         echo "Building Docker image..."
-        # Enable Docker BuildKit for better caching and performance
-        export DOCKER_BUILDKIT=1
         
         # Debug: Print Docker build arguments
         echo "Docker build arguments:"
@@ -192,16 +148,11 @@ prepare_docker:
         # Create scripts directory if it doesn't exist
         mkdir -p scripts
         
-        # Build optimized Docker image
+        # Build Docker image
         time_cmd "Docker build" docker build \
           --build-arg USER="${DOCKER_USER}" \
           --build-arg UID="${DOCKER_UID}" \
           --build-arg GID="${DOCKER_GID}" \
-          --build-arg BUILDKIT_INLINE_CACHE=1 \
-          --cache-from "${DOCKER_REGISTRY}/${DOCKER_TAG}-base:latest" \
-          --mount=type=cache,target=/var/cache/apt \
-          --mount=type=cache,target=/var/lib/apt \
-          --mount=type=cache,target=/root/.cache \
           -t "${DOCKER_TAG}" .
         handle_error "Docker build failed"
         

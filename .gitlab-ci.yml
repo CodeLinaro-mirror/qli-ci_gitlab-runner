@@ -43,7 +43,7 @@ build:
   stage: build
   before_script:
     # Create persistent directories if they don't exist
-    - mkdir -p ${CACHE_DIR}/docker ${DOWNLOADS_DIR} ${DOCKER_CACHE_DIR}
+    - mkdir -p ${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH} ${DOWNLOADS_DIR} ${DOCKER_CACHE_DIR}
     
     # Install required packages in a single command to reduce layers
     - apk add --update curl git unzip zip tree && rm -rf /var/cache/apk/*
@@ -121,6 +121,8 @@ build:
       # Save Docker image to cache for future runs
       echo "Saving Docker image to architecture-specific cache..."
       mkdir -p ${CACHE_DIR}/docker
+      # Create the full directory path including architecture-specific subdirectories
+      mkdir -p ${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}
       docker save ${DOCKER_TAG} > ${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar
 
     # Run the Docker container to build the SDK

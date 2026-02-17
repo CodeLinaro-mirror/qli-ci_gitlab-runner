@@ -126,6 +126,14 @@ prepare_docker:
       if [ ! -f "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar" ]; then
         echo "No cached Docker image found, will build fresh image"
         REBUILD_DOCKER=true
+      else
+        # Validate the tar file
+        echo "Validating Docker image cache file..."
+        if ! tar -tf "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar" &>/dev/null; then
+          echo "Cached Docker image is corrupted, will rebuild"
+          rm -f "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
+          REBUILD_DOCKER=true
+        fi
       fi
       
       # Check if Dockerfile has changed

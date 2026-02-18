@@ -264,6 +264,7 @@ build:
       
       time_cmd "Docker run" docker run --name build \
         --shm-size=8g \
+        --network host \
         -v "${DOWNLOADS_DIR}":/downloads \
         -v "${SSTATE_DIR}":/sstate-cache \
         -v "${BUILD_DIR}":/build-cache \
@@ -272,6 +273,11 @@ build:
         -e BB_NUMBER_THREADS="${BB_NUMBER_THREADS}" \
         -e PARALLEL_MAKE="${PARALLEL_MAKE}" \
         -e USE_INCREMENTAL="${USE_INCREMENTAL}" \
+        -e HTTP_PROXY="${HTTP_PROXY}" \
+        -e HTTPS_PROXY="${HTTPS_PROXY}" \
+        -e NO_PROXY="${NO_PROXY}" \
+        --dns 8.8.8.8 \
+        --dns 8.8.4.4 \
         --entrypoint /home/${DOCKER_USER}/scripts/build.sh \
         "${DOCKER_TAG}" \
         -u "${URL}" \

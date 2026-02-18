@@ -86,63 +86,44 @@ echo "Don't remove: Temp Fix: before Source"
 echo "Contents of $(pwd):"
 ls -la
 
-# Debug: Find setup scripts in the repository
-echo "Searching for setup scripts..."
-find . -name "setup-environment.sh" -o -name "oe-init-build-env" -o -name "setup*.sh" | sort
+# Debug: Find all shell scripts
+echo "All shell scripts in repository:"
+find . -name "*.sh" | sort
 
-# Try to find the setup script
-SETUP_SCRIPT=""
+# Debug: Find all setup-related files
+echo "All setup-related files:"
+find . -name "*setup*" -o -name "*init*" | sort
 
-# Check for common setup script names
-for script in "setup-environment.sh" "poky/oe-init-build-env" "setup.sh" "qcom-setup-environment.sh"; do
-    if [ -f "$script" ]; then
-        SETUP_SCRIPT="$script"
-        echo "Found setup script: $SETUP_SCRIPT"
-        break
-    fi
-done
+# Debug: Check for README files that might contain setup instructions
+echo "README files:"
+find . -name "README*" | xargs -I{} echo "File: {}"
+find . -name "README*" | xargs -I{} head -n 20 {} 2>/dev/null || true
 
-# If not found, search for any setup script
-if [ -z "$SETUP_SCRIPT" ]; then
-    SETUP_SCRIPT=$(find . -name "setup-environment.sh" -o -name "oe-init-build-env" -o -name "setup*.sh" | head -n 1)
-    if [ -n "$SETUP_SCRIPT" ]; then
-        echo "Found setup script at $SETUP_SCRIPT"
-    fi
-fi
+# Create a simple setup environment
+echo "Creating build environment manually..."
 
-# If still not found, try to create a minimal build environment
-if [ -z "$SETUP_SCRIPT" ]; then
-    echo "WARNING: No setup script found. Creating minimal build environment."
+# Check if poky directory exists
+if [ -d "poky" ]; then
+    echo "Found poky directory, using standard Yocto setup"
+    source poky/oe-init-build-env build-$DISTRO
     
-    # Create build directory
-    mkdir -p build-$DISTRO
-    cd build-$DISTRO
-    
-    # Create minimal configuration
-    mkdir -p conf
+    # Configure build
+    echo "Configuring build for $MACHINE and $DISTRO"
     echo "MACHINE = \"$MACHINE\"" > conf/local.conf
     echo "DISTRO = \"$DISTRO\"" >> conf/local.conf
     
-    # Try to find and include bblayers.conf if available
-    BBLAYERS_SAMPLE=$(find .. -name "bblayers.conf.sample" | head -n 1)
-    if [ -n "$BBLAYERS_SAMPLE" ]; then
-        echo "Found bblayers.conf.sample at $BBLAYERS_SAMPLE"
-        cp "$BBLAYERS_SAMPLE" conf/bblayers.conf
-        # Adjust paths if needed
-        sed -i "s|##OEROOT##|$(pwd)/..|g" conf/bblayers.conf
-    else
-        echo "ERROR: Could not find bblayers.conf.sample"
-        echo "Available files in repository:"
-        find .. -name "*.conf*" | sort
-        exit 1
-    fi
+    # Add additional layers if they exist
+    for layer in ../meta-* ../poky/meta-*; do
+        if [ -d "$layer" ] && [ -f "$layer/conf/layer.conf" ]; then
+            echo "Adding layer: $layer"
+            bitbake-layers add-layer "$layer"
+        fi
+    done
 else
-    # Source the setup script
-    echo "Sourcing setup script: $SETUP_SCRIPT"
-    source "$SETUP_SCRIPT" "$MACHINE" "$DISTRO" || {
-        echo "ERROR: Failed to source setup script"
-        exit 1
-    }
+    echo "ERROR: Could not find poky directory or any standard Yocto setup"
+    echo "Repository structure:"
+    find . -type d -maxdepth 2 | sort
+    exit 1
 fi
 
 echo "Don't remove: Temp Fix: After Source"

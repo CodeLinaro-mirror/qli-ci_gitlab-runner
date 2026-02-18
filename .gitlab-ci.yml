@@ -278,16 +278,9 @@ build:
         -e NO_PROXY="${NO_PROXY}" \
         --dns 8.8.8.8 \
         --dns 8.8.4.4 \
-        --entrypoint /home/${DOCKER_USER}/scripts/build.sh \
+        --entrypoint /bin/bash \
         "${DOCKER_TAG}" \
-        -u "${URL}" \
-        -b "${BRANCH}" \
-        -m "${MANIFEST_FILE}" \
-        -M "${MACHINE}" \
-        -d "${DISTRO}" \
-        -i "${IMAGE}" \
-        -w "${WORK_DIR}/${DOCKER_TAG}" \
-        -a "${ARCH}"
+        -c "cd /home/${DOCKER_USER} && timeout 14400 /home/${DOCKER_USER}/scripts/build.sh -u \"${URL}\" -b \"${BRANCH}\" -m \"${MANIFEST_FILE}\" -M \"${MACHINE}\" -d \"${DISTRO}\" -i \"${IMAGE}\" -w \"${WORK_DIR}/${DOCKER_TAG}\" -a \"${ARCH}\" || { echo 'Build failed or timed out'; exit 1; }"
       handle_error "Docker run failed"
       
       # Create target directories

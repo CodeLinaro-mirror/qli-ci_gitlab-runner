@@ -183,7 +183,18 @@ BB_HASHSERVE = "auto"
 EOF
 
 # Build the image
-time bitbake "$IMAGE"
+echo "Starting bitbake build for $IMAGE..."
+set -x  # Enable command echo for debugging
+bitbake "$IMAGE" || {
+    echo "ERROR: bitbake command failed with exit code $?"
+    # Print the last 100 lines of the bitbake log if it exists
+    LOG_FILE=$(find . -name "bitbake.log" | head -n 1)
+    if [ -n "$LOG_FILE" ]; then
+        echo "Last 100 lines of bitbake log:"
+        tail -n 100 "$LOG_FILE"
+    fi
+    exit 1
+}
 
 # If this is a clean build and we want to save for incremental builds
 if [ "$CLEAN_BUILD" = "true" ] && [ -d "/build-cache" ]; then

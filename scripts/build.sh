@@ -105,10 +105,18 @@ echo "Creating build environment manually..."
 # Check for setup-environment symlink in current directory
 if [ -L "setup-environment" ]; then
     echo "Found setup-environment symlink, using it"
-    source setup-environment "$MACHINE" "$DISTRO"
+    # Export MACHINE and DISTRO as environment variables
+    export MACHINE="$MACHINE"
+    export DISTRO="$DISTRO"
+    # Source the setup script
+    source setup-environment build-$DISTRO
 elif [ -f "layers/meta-qcom-distro/set_bb_env.sh" ]; then
     echo "Found set_bb_env.sh in layers/meta-qcom-distro, using it"
-    source layers/meta-qcom-distro/set_bb_env.sh "$MACHINE" "$DISTRO"
+    # Export MACHINE and DISTRO as environment variables
+    export MACHINE="$MACHINE"
+    export DISTRO="$DISTRO"
+    # Source the setup script
+    source layers/meta-qcom-distro/set_bb_env.sh build-$DISTRO
 elif [ -d "layers/poky" ]; then
     echo "Found poky directory in layers, using standard Yocto setup"
     source layers/poky/oe-init-build-env build-$DISTRO

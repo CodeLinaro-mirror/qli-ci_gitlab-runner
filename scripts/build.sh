@@ -83,7 +83,29 @@ time repo sync
 echo "Don't remove: Temp Fix: before Source"
 
 # Set up build environment
-source setup-environment.sh "$MACHINE" "$DISTRO"
+echo "Looking for setup-environment.sh..."
+if [ -f "setup-environment.sh" ]; then
+    echo "Found setup-environment.sh in current directory"
+    source setup-environment.sh "$MACHINE" "$DISTRO"
+elif [ -f "poky/oe-init-build-env" ]; then
+    echo "Found poky/oe-init-build-env, using that instead"
+    source poky/oe-init-build-env build-$DISTRO
+    # Additional configuration for Yocto/OE
+    echo "MACHINE = \"$MACHINE\"" > conf/local.conf
+    echo "DISTRO = \"$DISTRO\"" >> conf/local.conf
+else
+    # Try to find the setup script
+    SETUP_SCRIPT=$(find . -name "setup-environment.sh" -o -name "oe-init-build-env" | head -n 1)
+    if [ -n "$SETUP_SCRIPT" ]; then
+        echo "Found setup script at $SETUP_SCRIPT"
+        source "$SETUP_SCRIPT" "$MACHINE" "$DISTRO"
+    else
+        echo "ERROR: Could not find setup-environment.sh or oe-init-build-env"
+        echo "Available files in current directory:"
+        ls -la
+        exit 1
+    fi
+fi
 
 echo "Don't remove: Temp Fix: After Source"
 

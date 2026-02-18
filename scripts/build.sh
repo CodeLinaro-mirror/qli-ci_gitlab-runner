@@ -102,8 +102,30 @@ find . -name "README*" | xargs -I{} head -n 20 {} 2>/dev/null || true
 # Create a simple setup environment
 echo "Creating build environment manually..."
 
-# Check if poky directory exists
-if [ -d "poky" ]; then
+# Check for setup-environment symlink in current directory
+if [ -L "setup-environment" ]; then
+    echo "Found setup-environment symlink, using it"
+    source setup-environment "$MACHINE" "$DISTRO"
+elif [ -f "layers/meta-qcom-distro/set_bb_env.sh" ]; then
+    echo "Found set_bb_env.sh in layers/meta-qcom-distro, using it"
+    source layers/meta-qcom-distro/set_bb_env.sh "$MACHINE" "$DISTRO"
+elif [ -d "layers/poky" ]; then
+    echo "Found poky directory in layers, using standard Yocto setup"
+    source layers/poky/oe-init-build-env build-$DISTRO
+    
+    # Configure build
+    echo "Configuring build for $MACHINE and $DISTRO"
+    echo "MACHINE = \"$MACHINE\"" > conf/local.conf
+    echo "DISTRO = \"$DISTRO\"" >> conf/local.conf
+    
+    # Add additional layers if they exist
+    for layer in ../layers/meta-* ../layers/poky/meta-*; do
+        if [ -d "$layer" ] && [ -f "$layer/conf/layer.conf" ]; then
+            echo "Adding layer: $layer"
+            bitbake-layers add-layer "$layer"
+        fi
+    done
+elif [ -d "poky" ]; then
     echo "Found poky directory, using standard Yocto setup"
     source poky/oe-init-build-env build-$DISTRO
     

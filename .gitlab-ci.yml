@@ -120,7 +120,7 @@ prepare_docker:
     
     # Check if we need to rebuild the Docker image
     - |
-      REBUILD_DOCKER=false
+      REBUILD_DOCKER=true
       
       # Check if Docker image exists in cache
       if [ ! -f "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar" ]; then

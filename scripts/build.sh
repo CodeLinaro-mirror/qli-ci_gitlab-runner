@@ -196,6 +196,15 @@ echo "Logging bitbake output to $BITBAKE_LOG"
 # Enable command echo for debugging
 set -x
 
+# Before bitbake
+echo "Current directory: $(pwd)"
+echo "Available disk space:"
+df -h
+echo "Available memory:"
+free -m
+echo "Environment variables:"
+env | sort
+
 # Run bitbake with tee to capture output
 bitbake "$IMAGE" 2>&1 | tee "$BITBAKE_LOG" || {
     BITBAKE_EXIT_CODE=$?
@@ -228,6 +237,9 @@ bitbake "$IMAGE" 2>&1 | tee "$BITBAKE_LOG" || {
     
     exit $BITBAKE_EXIT_CODE
 }
+
+# After bitbake
+echo "Bitbake exit code: $?"
 
 echo "Bitbake build completed successfully"
 

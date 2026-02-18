@@ -184,17 +184,52 @@ EOF
 
 # Build the image
 echo "Starting bitbake build for $IMAGE..."
-set -x  # Enable command echo for debugging
-bitbake "$IMAGE" || {
-    echo "ERROR: bitbake command failed with exit code $?"
-    # Print the last 100 lines of the bitbake log if it exists
-    LOG_FILE=$(find . -name "bitbake.log" | head -n 1)
-    if [ -n "$LOG_FILE" ]; then
-        echo "Last 100 lines of bitbake log:"
-        tail -n 100 "$LOG_FILE"
+
+# Create a log directory
+LOG_DIR="${WORK_DIR}/build_logs"
+mkdir -p "$LOG_DIR"
+
+# Run bitbake with output to both console and log file
+BITBAKE_LOG="${LOG_DIR}/bitbake_$(date +%Y%m%d_%H%M%S).log"
+echo "Logging bitbake output to $BITBAKE_LOG"
+
+# Enable command echo for debugging
+set -x
+
+# Run bitbake with tee to capture output
+bitbake "$IMAGE" 2>&1 | tee "$BITBAKE_LOG" || {
+    BITBAKE_EXIT_CODE=$?
+    echo "ERROR: bitbake command failed with exit code $BITBAKE_EXIT_CODE"
+    
+    # Check for common error patterns in the log
+    echo "Checking for common errors in the bitbake log..."
+    if grep -q "No space left on device" "$BITBAKE_LOG"; then
+        echo "ERROR: No space left on device. Increase disk space or clean up build directory."
+    elif grep -q "Network error" "$BITBAKE_LOG"; then
+        echo "ERROR: Network issues detected. Check connectivity to package repositories."
+    elif grep -q "ParseError" "$BITBAKE_LOG"; then
+        echo "ERROR: Recipe parsing error detected. Check recipe syntax."
+    elif grep -q "Failed to fetch" "$BITBAKE_LOG"; then
+        echo "ERROR: Failed to fetch packages. Check network connectivity."
     fi
-    exit 1
+    
+    # Print the last 200 lines of the bitbake log
+    echo "Last 200 lines of bitbake log:"
+    tail -n 200 "$BITBAKE_LOG"
+    
+    # List all error logs
+    echo "Searching for error logs..."
+    find . -name "*.log" -type f -exec grep -l "ERROR:" {} \; | head -n 10
+    
+    # Print system resource information
+    echo "System resource information:"
+    df -h
+    free -m
+    
+    exit $BITBAKE_EXIT_CODE
 }
+
+echo "Bitbake build completed successfully"
 
 # If this is a clean build and we want to save for incremental builds
 if [ "$CLEAN_BUILD" = "true" ] && [ -d "/build-cache" ]; then

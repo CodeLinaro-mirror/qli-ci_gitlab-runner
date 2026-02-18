@@ -272,6 +272,7 @@ build:
         -e BB_NUMBER_THREADS="${BB_NUMBER_THREADS}" \
         -e PARALLEL_MAKE="${PARALLEL_MAKE}" \
         -e USE_INCREMENTAL="${USE_INCREMENTAL}" \
+        --entrypoint /home/${DOCKER_USER}/scripts/build.sh \
         "${DOCKER_TAG}" \
         -u "${URL}" \
         -b "${BRANCH}" \

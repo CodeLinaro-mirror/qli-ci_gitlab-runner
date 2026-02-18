@@ -174,9 +174,15 @@ prepare_docker:
         time_cmd "Docker load" docker load < "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
         handle_error "Failed to load Docker image from cache"
       fi
+      
+      # Create a local copy of the Docker image for artifacts
+      echo "Creating local copy of Docker image for artifacts..."
+      mkdir -p "docker-image-cache"
+      cp "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar" "docker-image-cache/docker-image.tar"
+      handle_error "Failed to create local copy of Docker image"
   artifacts:
     paths:
-      - "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
+      - "docker-image-cache/docker-image.tar"
     expire_in: 1 day
 
 # Main build job
@@ -188,9 +194,13 @@ build:
     # Install required packages
     - apk add --update curl git && rm -rf /var/cache/apk/*
     
-    # Load Docker image from cache
-    - time_cmd "Docker load" docker load < "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
-    - handle_error "Failed to load Docker image from cache"
+    # Load Docker image from artifacts
+    - time_cmd "Docker load" docker load < "docker-image-cache/docker-image.tar"
+    - handle_error "Failed to load Docker image from artifacts"
+    
+    # Also update the cache for future runs if needed
+    - mkdir -p "${CACHE_DIR}/docker"
+    - cp "docker-image-cache/docker-image.tar" "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
     
     # Verify Docker image is loaded
     - docker images

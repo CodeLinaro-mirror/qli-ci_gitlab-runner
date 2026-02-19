@@ -76,6 +76,8 @@ mkdir -p "$WORK_DIR"
 cd "$WORK_DIR"
 
 echo "Initializing repo in $(pwd)"
+# Configure git to use HTTPS instead of SSH
+git config --global url.https://github.com/.insteadOf git@github.com:
 # Initialize repo
 repo init -u "$URL" -b "$BRANCH" -m "$MANIFEST_FILE"
 echo "repo has been initialized in $(pwd)"

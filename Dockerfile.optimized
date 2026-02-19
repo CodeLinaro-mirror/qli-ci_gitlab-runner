@@ -72,7 +72,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libtool \
     libxml2-utils \
     m4 \
+    openssh-client \
+    procps \
+    python3-requests \
     python3-setuptools \
+    python3-yaml \
     && rm -rf /var/lib/apt/lists/*
 
 # Install repo tool
@@ -94,6 +98,10 @@ USER $USER
 
 # Ensure PATH includes /usr/local/bin
 ENV PATH="/usr/local/bin:${PATH}"
+
+# Configure .gitconfig
+RUN git config --global user.email $USER@codelinaro.com \
+    && git config --global user.name $USER
 
 # Add healthcheck
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

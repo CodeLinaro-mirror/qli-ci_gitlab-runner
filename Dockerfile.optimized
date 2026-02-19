@@ -105,7 +105,8 @@ WORKDIR /home/$USER/app
 
 # Copy build script
 COPY --chown=$USER:$USER scripts/build.sh /home/$USER/scripts/build.sh
-RUN chmod +x /home/$USER/scripts/build.sh
+COPY --chown=$USER:$USER scripts/run_build.sh /home/$USER/scripts/run_build.sh
+RUN chmod +x /home/$USER/scripts/build.sh /home/$USER/scripts/run_build.sh
 
 # Switch to non-root user
 USER $USER

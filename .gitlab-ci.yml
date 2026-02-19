@@ -343,19 +343,17 @@ build:
               -e NO_PROXY="${NO_PROXY}" \
               --dns 8.8.8.8 \
               --dns 8.8.4.4 \
-              --entrypoint /docker-build-script.sh \
+              --entrypoint /home/${DOCKER_USER}/scripts/run_build.sh \
               "${DOCKER_TAG}" \
-              "${WORK_DIR}/${DOCKER_TAG}" \
-              "${DOCKER_USER}" \
-              "${URL}" \
-              "${BRANCH}" \
-              "${MANIFEST_FILE}" \
-              "${MACHINE}" \
-              "${DISTRO}" \
-              "${IMAGE}" \
-              "${ARCH}" \
-              "--timeout" \
-              "14400"
+              "-u" "${URL}" \
+              "-b" "${BRANCH}" \
+              "-m" "${MANIFEST_FILE}" \
+              "-M" "${MACHINE}" \
+              "-d" "${DISTRO}" \
+              "-i" "${IMAGE}" \
+              "-w" "${WORK_DIR}/${DOCKER_TAG}" \
+              "-a" "${ARCH}" \
+              "-t" "${BUILD_TIMEOUT}"
             
             # Check the exit code
             DOCKER_EXIT_CODE=$?

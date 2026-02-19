@@ -10,42 +10,43 @@ variables:
   KUBERNETES_CPU_REQUEST: 8
   KUBERNETES_MEMORY_REQUEST: 32G
   KUBERNETES_EPHEMERAL_STORAGE_REQUEST: 50G
+
   # Mount EFS volume at /data for persistent storage
   KUBERNETES_POD_ANNOTATIONS_1: "MOUNT_EFS=/data"
-  
+
   # Node selector to target specific nodes
   KUBERNETES_NODE_SELECTOR_KEY: "kubernetes.io/arch"
   KUBERNETES_NODE_SELECTOR_VALUE: "amd64"
-  
+
   # Tolerations to allow scheduling on nodes with taints
   KUBERNETES_TOLERATION_KEY: "karpenter.sh/disrupted"
   KUBERNETES_TOLERATION_OPERATOR: "Exists"
   KUBERNETES_TOLERATION_EFFECT: "NoSchedule"
-  
+
   # Define SDK version variables for easier maintenance and updates
   SDK_VERSION: "qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-2.2.0"
   MACHINE: "qcs6490-rb3gen2-core-kit"
   ARCH: "x86"
   DISTRO: "qcom-wayland"
   IMAGE: "qcom-multimedia-image"
-  
+
   # Define persistent storage paths using the mounted EFS volume
-  CACHE_DIR: "/data/cache/${CI_RUNNER_EXECUTABLE_ARCH}"     # Architecture-specific cache directory
-  DOWNLOADS_DIR: "/data/downloads"  # Directory for caching downloaded files
-  DOCKER_CACHE_DIR: "/data/docker_cache/${CI_RUNNER_EXECUTABLE_ARCH}"  # Architecture-specific Docker cache
-  SSTATE_DIR: "/data/sstate-cache/${CI_RUNNER_EXECUTABLE_ARCH}"  # Yocto sstate cache
-  
+  CACHE_DIR: "/data/cache/${CI_RUNNER_EXECUTABLE_ARCH}"  # Architecture-specific cache directory
+  DOWNLOADS_DIR: "/data/downloads"                       # Directory for caching downloaded files
+  DOCKER_CACHE_DIR: "/data/docker_cache/${CI_RUNNER_EXECUTABLE_ARCH}" # Architecture-specific Docker cache
+  SSTATE_DIR: "/data/sstate-cache/${CI_RUNNER_EXECUTABLE_ARCH}"       # Yocto sstate cache
+
   # Yocto build optimization variables
-  BB_NUMBER_THREADS: "56"  # Slightly less than requested CPUs
-  PARALLEL_MAKE: "-j 56"  # Parallel make jobs
-  
+  BB_NUMBER_THREADS: "56"     # Slightly less than requested CPUs
+  PARALLEL_MAKE: "-j 56"      # Parallel make jobs
+
   # Docker build variables
   DOCKER_TAG: "qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04"
-  DOCKER_USER: "lnxbuild"  # Match the USER in Dockerfile
-  DOCKER_UID: "2366345"    # Match the UID in Dockerfile
-  DOCKER_GID: "2366345"    # Match the GID in Dockerfile
+  DOCKER_USER: "lnxbuild"     # Match the USER in Dockerfile
+  DOCKER_UID: "2366345"       # Match the UID in Dockerfile
+  DOCKER_GID: "2366345"       # Match the GID in Dockerfile
   WORK_DIR: "/home/lnxbuild/app"
-  
+
   # Build variables
   URL: "https://github.com/qualcomm-linux/qcom-manifest"
   BRANCH: "qcom-linux-scarthgap"
@@ -55,11 +56,11 @@ variables:
 cache:
   key: "${CI_COMMIT_REF_SLUG}-${CI_RUNNER_EXECUTABLE_ARCH}"
   paths:
-    - "${CACHE_DIR}/jfrog-cli"  # Cache JFrog CLI installation
+    - "${CACHE_DIR}/jfrog-cli" # Cache JFrog CLI installation
 
 # Common setup for all jobs
 .setup_common:
-  image: docker:25.0.3-dind  # Using Docker-in-Docker image
+  image: docker:25.0.3-dind # Using Docker-in-Docker image
   before_script:
     # Determine architecture if CI_RUNNER_EXECUTABLE_ARCH is not set
     - |
@@ -67,12 +68,10 @@ cache:
         export CI_RUNNER_EXECUTABLE_ARCH=$(uname -m)
         echo "CI_RUNNER_EXECUTABLE_ARCH not set, detected architecture: ${CI_RUNNER_EXECUTABLE_ARCH}"
       fi
-    - dockerd -l fatal &     # Start Docker daemon in background
-    - sleep 5                # Wait for Docker daemon to initialize
-    
+    - dockerd -l fatal & # Start Docker daemon in background
+    - sleep 5            # Wait for Docker daemon to initialize
     # Create persistent directories if they don't exist
     - mkdir -p "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}" "${DOWNLOADS_DIR}" "${DOCKER_CACHE_DIR}" "${SSTATE_DIR}"
-    
     # Define a function for error handling
     - |
       handle_error() {
@@ -85,8 +84,8 @@ cache:
           exit $exit_code
         fi
       }
-      
-      # Define a function to time commands
+    # Define a function to time commands
+    - |
       time_cmd() {
         local start_time=$(date +%s)
         echo "Starting $1 at $(date)"
@@ -97,14 +96,13 @@ cache:
         echo "$1 completed in $((end_time - start_time)) seconds"
         return $exit_code
       }
-      
-      # Define a function for retrying commands
+    # Define a function for retrying commands
+    - |
       retry() {
         local max_attempts=$1
         local delay=$2
         local attempt=1
         shift 2
-        
         until "$@"; do
           if (( attempt == max_attempts )); then
             echo "Command '$*' failed after $attempt attempts"
@@ -126,11 +124,9 @@ prepare_docker:
   script:
     # Install required packages
     - apk add --update curl git && rm -rf /var/cache/apk/*
-    
     # Check if we need to rebuild the Docker image
     - |
       REBUILD_DOCKER=true
-      
       # Check if Docker image exists in cache
       if [ ! -f "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar" ]; then
         echo "No cached Docker image found, will build fresh image"
@@ -144,27 +140,22 @@ prepare_docker:
           REBUILD_DOCKER=true
         fi
       fi
-      
       # Check if any Dockerfile has changed
       if git diff --name-only $CI_COMMIT_BEFORE_SHA $CI_COMMIT_SHA | grep -q "Dockerfile"; then
         echo "Dockerfile has changed, will rebuild Docker image"
         REBUILD_DOCKER=true
       fi
-      
       # Build Docker image if needed
       if [ "$REBUILD_DOCKER" = true ]; then
         echo "Building Docker image..."
-        
         # Debug: Print Docker build arguments
         echo "Docker build arguments:"
         echo "USER=${DOCKER_USER}"
         echo "UID=${DOCKER_UID}"
         echo "GID=${DOCKER_GID}"
         echo "DOCKER_TAG=${DOCKER_TAG}"
-        
         # Create scripts directory if it doesn't exist
         mkdir -p scripts
-        
         # Build Docker image
         time_cmd "Docker build" docker build \
           --build-arg USER="${DOCKER_USER}" \
@@ -172,7 +163,6 @@ prepare_docker:
           --build-arg GID="${DOCKER_GID}" \
           -t "${DOCKER_TAG}" -f Dockerfile.optimized .
         handle_error "Docker build failed"
-        
         # Save Docker image to cache for future runs
         echo "Saving Docker image to architecture-specific cache..."
         mkdir -p "${CACHE_DIR}/docker"
@@ -183,9 +173,8 @@ prepare_docker:
         time_cmd "Docker load" docker load < "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
         handle_error "Failed to load Docker image from cache"
       fi
-      
-      # Create a small marker file to indicate successful Docker image preparation
-      echo "${DOCKER_TAG}" > docker-image-built.txt
+    # Create a small marker file to indicate successful Docker image preparation
+    - echo "${DOCKER_TAG}" > docker-image-built.txt
   artifacts:
     paths:
       - docker-image-built.txt
@@ -199,20 +188,17 @@ build:
   script:
     # Install required packages
     - apk add --update curl git && rm -rf /var/cache/apk/*
-    
     # Check if Docker image exists and is valid
     - |
       if [ ! -f "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar" ]; then
         echo "No Docker image found in cache, this should not happen after prepare_docker job"
         exit 1
       fi
-      
       # Validate the tar file
       echo "Validating Docker image cache file..."
       if ! tar -tf "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar" &>/dev/null; then
         echo "Cached Docker image is corrupted, rebuilding..."
         rm -f "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
-        
         # Rebuild Docker image
         echo "Building Docker image..."
         docker build \
@@ -221,7 +207,6 @@ build:
           --build-arg GID="${DOCKER_GID}" \
           -t "${DOCKER_TAG}" -f Dockerfile.optimized .
         handle_error "Docker build failed"
-        
         # Save Docker image to cache
         echo "Saving Docker image to cache..."
         mkdir -p "${CACHE_DIR}/docker"
@@ -230,14 +215,11 @@ build:
       else
         echo "Docker image cache is valid"
       fi
-    
     # Load Docker image from cache
     - time_cmd "Docker load" docker load < "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}.tar"
     - handle_error "Failed to load Docker image from cache"
-    
     # Verify Docker image is loaded
     - docker images
-    
     # Install JFrog CLI
     - |
       echo "Installing JFrog CLI..."
@@ -245,17 +227,14 @@ build:
       rm -f /usr/local/bin/jf
       curl -fL https://install-cli.jfrog.io | sh
       chmod +x /usr/local/bin/jf
-    
     # Configure Artifactory instance with JFrog CLI
     - /usr/local/bin/jf --version
     - /usr/local/bin/jf c add artifactory-server --url=$ART_PLAT_URL --user=$ART_PLAT_USER --password=$ART_PLAT_PASS
     - /usr/local/bin/jf rt ping
-    
     # Check if we can use incremental build
     - |
       USE_INCREMENTAL=false
       BUILD_DIR="${CACHE_DIR}/build-${CI_RUNNER_EXECUTABLE_ARCH}"
-      
       if [ -d "$BUILD_DIR" ] && [ ! "$CI_COMMIT_MESSAGE" = *"[full-rebuild]"* ]; then
         echo "Using incremental build from cache"
         USE_INCREMENTAL=true
@@ -264,137 +243,120 @@ build:
         rm -rf "$BUILD_DIR" || true
         mkdir -p "$BUILD_DIR"
       fi
-    
     # Run the Docker container to build the SDK
     - |
       echo "Running Docker container to build SDK..."
       echo "Docker tag: ${DOCKER_TAG}"
       docker images | grep "${DOCKER_TAG}" || echo "Docker image not found!"
-      
-                  # Create a script to run inside the container
-            cat > docker-build-script.sh << 'EOF'
-            #!/bin/bash
-            set -e
-
-            # Extract arguments
-            WORK_DIR="$1"
-            USER="$2"
-            URL="$3"
-            BRANCH="$4"
-            MANIFEST_FILE="$5"
-            MACHINE="$6"
-            DISTRO="$7"
-            IMAGE="$8"
-            ARCH="$9"
-            shift 9
-            
-            # Process any additional arguments
-            EXTRA_ARGS=""
-            while [[ $# -gt 0 ]]; do
-              EXTRA_ARGS="$EXTRA_ARGS $1 $2"
-              shift 2
-            done
-
+      # Create a script to run inside the container
+      cat > docker-build-script.sh << 'EOF'
+      #!/bin/bash
+      set -e
+      # Extract arguments
+      WORK_DIR="$1"
+      USER="$2"
+      URL="$3"
+      BRANCH="$4"
+      MANIFEST_FILE="$5"
+      MACHINE="$6"
+      DISTRO="$7"
+      IMAGE="$8"
+      ARCH="$9"
+      shift 9
+      # Process any additional arguments
+      EXTRA_ARGS=""
+      while [[ $# -gt 0 ]]; do
+        EXTRA_ARGS="$EXTRA_ARGS $1 $2"
+        shift 2
+      done
       cd /home/${USER}
-
-            # Print environment information
-            echo "=== Environment Information ==="
-            echo "User: $(whoami)"
-            echo "Working directory: $(pwd)"
-            echo "Network connectivity test:"
-            ping -c 3 8.8.8.8 || echo "Warning: Cannot ping Google DNS"
-            ping -c 3 github.com || echo "Warning: Cannot ping GitHub"
-
-            # Run the build script with detailed logging
-            echo "=== Starting Build Script ==="
-            set -x
-            /home/${USER}/scripts/run_build.sh \
-              -u "${URL}" \
-              -b "${BRANCH}" \
-              -m "${MANIFEST_FILE}" \
-              -M "${MACHINE}" \
-              -d "${DISTRO}" \
-              -i "${IMAGE}" \
-              -w "${WORK_DIR}" \
-              -a "${ARCH}" \
-              ${EXTRA_ARGS}
-
-            BUILD_RESULT=$?
-            echo "=== Build Script Completed with Exit Code: ${BUILD_RESULT} ==="
-            exit ${BUILD_RESULT}
-            EOF
-            chmod +x docker-build-script.sh
-            
-            # Run the container with the script
-            time_cmd "Docker run" docker run --name build \
-              --shm-size=8g \
-              --network host \
-              -v "${DOWNLOADS_DIR}":/downloads \
-              -v "${SSTATE_DIR}":/sstate-cache \
-              -v "${BUILD_DIR}":/build-cache \
-              -e DL_DIR=/downloads \
-              -e SSTATE_DIR=/sstate-cache \
-              -e BB_NUMBER_THREADS="${BB_NUMBER_THREADS}" \
-              -e PARALLEL_MAKE="${PARALLEL_MAKE}" \
-              -e USE_INCREMENTAL="${USE_INCREMENTAL}" \
-              -e HTTP_PROXY="${HTTP_PROXY}" \
-              -e HTTPS_PROXY="${HTTPS_PROXY}" \
-              -e NO_PROXY="${NO_PROXY}" \
-              --dns 8.8.8.8 \
-              --dns 8.8.4.4 \
-              --entrypoint /home/${DOCKER_USER}/scripts/run_build.sh \
-              "${DOCKER_TAG}" \
-              "-u" "${URL}" \
-              "-b" "${BRANCH}" \
-              "-m" "${MANIFEST_FILE}" \
-              "-M" "${MACHINE}" \
-              "-d" "${DISTRO}" \
-              "-i" "${IMAGE}" \
-              "-w" "${WORK_DIR}/${DOCKER_TAG}" \
-              "-a" "${ARCH}" \
-              "-t" "${BUILD_TIMEOUT}"
-            
-            # Check the exit code
-            DOCKER_EXIT_CODE=$?
-            if [ $DOCKER_EXIT_CODE -ne 0 ]; then
-              echo "Docker run failed with exit code: $DOCKER_EXIT_CODE"
-              # Try to get container logs
-              docker logs build || echo "Could not get container logs"
-              # Exit with the same code
-              exit $DOCKER_EXIT_CODE
-            fi
-            
-            # Create target directories
-            mkdir -p /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
-            mkdir -p /target/qcs6490-rb3gen2-core-kit/sdk
-            mkdir -p /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
-            
-            # Copy build artifacts from container in parallel
-            echo "Copying build artifacts from container..."
-            time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
-            handle_error "Failed to copy image artifacts"
-            
-            time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. /target/qcs6490-rb3gen2-core-kit/sdk/
-            handle_error "Failed to copy SDK artifacts"
-            
-            time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
-            handle_error "Failed to copy SDK product artifacts"
-            
-            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE /target/qcs6490-rb3gen2-core-kit/
-            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs6490-rb3gen2-core-kit/
-            
-            # Save build directory for future incremental builds
-            if [ "$USE_INCREMENTAL" = false ]; then
-              echo "Saving build directory for future incremental builds"
-              docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/. "${BUILD_DIR}"/
-            fi
-            
-            # Clean up container
-            docker rm build
-        artifacts:
-          paths:
-            - /target/
-          expire_in: 1 day
+      # Print environment information
+      echo "=== Environment Information ==="
+      echo "User: $(whoami)"
+      echo "Working directory: $(pwd)"
+      echo "Network connectivity test:"
+      ping -c 3 8.8.8.8 || echo "Warning: Cannot ping Google DNS"
+      ping -c 3 github.com || echo "Warning: Cannot ping GitHub"
+      # Run the build script with detailed logging
+      echo "=== Starting Build Script ==="
+      set -x
+      /home/${USER}/scripts/run_build.sh \
+        -u "${URL}" \
+        -b "${BRANCH}" \
+        -m "${MANIFEST_FILE}" \
+        -M "${MACHINE}" \
+        -d "${DISTRO}" \
+        -i "${IMAGE}" \
+        -w "${WORK_DIR}" \
+        -a "${ARCH}" \
+        ${EXTRA_ARGS}
+      BUILD_RESULT=$?
+      echo "=== Build Script Completed with Exit Code: ${BUILD_RESULT} ==="
+      exit ${BUILD_RESULT}
+      EOF
+      chmod +x docker-build-script.sh
+      # Run the container with the script
+      time_cmd "Docker run" docker run --name build \
+        --shm-size=8g \
+        --network host \
+        -v "${DOWNLOADS_DIR}":/downloads \
+        -v "${SSTATE_DIR}":/sstate-cache \
+        -v "${BUILD_DIR}":/build-cache \
+        -e DL_DIR=/downloads \
+        -e SSTATE_DIR=/sstate-cache \
+        -e BB_NUMBER_THREADS="${BB_NUMBER_THREADS}" \
+        -e PARALLEL_MAKE="${PARALLEL_MAKE}" \
+        -e USE_INCREMENTAL="${USE_INCREMENTAL}" \
+        -e HTTP_PROXY="${HTTP_PROXY}" \
+        -e HTTPS_PROXY="${HTTPS_PROXY}" \
+        -e NO_PROXY="${NO_PROXY}" \
+        --dns 8.8.8.8 \
+        --dns 8.8.4.4 \
+        --entrypoint /home/${DOCKER_USER}/scripts/run_build.sh \
+        "${DOCKER_TAG}" \
+        "-u" "${URL}" \
+        "-b" "${BRANCH}" \
+        "-m" "${MANIFEST_FILE}" \
+        "-M" "${MACHINE}" \
+        "-d" "${DISTRO}" \
+        "-i" "${IMAGE}" \
+        "-w" "${WORK_DIR}/${DOCKER_TAG}" \
+        "-a" "${ARCH}" \
+        "-t" "${BUILD_TIMEOUT}"
+      # Check the exit code
+      DOCKER_EXIT_CODE=$?
+      if [ $DOCKER_EXIT_CODE -ne 0 ]; then
+        echo "Docker run failed with exit code: $DOCKER_EXIT_CODE"
+        # Try to get container logs
+        docker logs build || echo "Could not get container logs"
+        # Exit with the same code
+        exit $DOCKER_EXIT_CODE
+      fi
+      # Create target directories (relative to $CI_PROJECT_DIR)
+      mkdir -p target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
+      mkdir -p target/qcs6490-rb3gen2-core-kit/sdk
+      mkdir -p target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
+      # Copy build artifacts from container in parallel
+      echo "Copying build artifacts from container..."
+      time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
+      handle_error "Failed to copy image artifacts"
+      time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. target/qcs6490-rb3gen2-core-kit/sdk/
+      handle_error "Failed to copy SDK artifacts"
+      time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
+      handle_error "Failed to copy SDK product artifacts"
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE target/qcs6490-rb3gen2-core-kit/
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf target/qcs6490-rb3gen2-core-kit/
+      # Save build directory for future incremental builds
+      if [ "$USE_INCREMENTAL" = false ]; then
+        echo "Saving build directory for future incremental builds"
+        docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/. "${BUILD_DIR}"/
+      fi
+      # Clean up container
+      docker rm build
+  artifacts:
+    paths:
+      - target/
+    expire_in: 1 day
 
 # Package jobs - run in parallel
 package_image:
@@ -404,7 +366,10 @@ package_image:
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Creating image ZIP package..."
-    - time_cmd "Create image ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - test -d target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
+    - test -f target/qcs6490-rb3gen2-core-kit/NOTICE
+    - test -f target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - time_cmd "Create image ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - handle_error "Failed to create image ZIP package"
   artifacts:
     paths:
@@ -418,7 +383,10 @@ package_artifacts:
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Creating artifacts ZIP package..."
-    - time_cmd "Create artifacts ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - test -d target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
+    - test -f target/qcs6490-rb3gen2-core-kit/NOTICE
+    - test -f target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - time_cmd "Create artifacts ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - handle_error "Failed to create artifacts ZIP package"
   artifacts:
     paths:
@@ -432,7 +400,10 @@ package_esdk:
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Creating esdk ZIP package..."
-    - time_cmd "Create esdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/sdk -i /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - test -d target/qcs6490-rb3gen2-core-kit/sdk
+    - test -f target/qcs6490-rb3gen2-core-kit/NOTICE
+    - test -f target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - time_cmd "Create esdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip target/qcs6490-rb3gen2-core-kit/sdk -i target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - handle_error "Failed to create esdk ZIP package"
   artifacts:
     paths:
@@ -446,7 +417,10 @@ package_standardsdk:
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Creating standardsdk ZIP package..."
-    - time_cmd "Create standardsdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/sdk -i /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh -x /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - test -d target/qcs6490-rb3gen2-core-kit/sdk
+    - test -f target/qcs6490-rb3gen2-core-kit/NOTICE
+    - test -f target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - time_cmd "Create standardsdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip target/qcs6490-rb3gen2-core-kit/sdk -i target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh -x target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - handle_error "Failed to create standardsdk ZIP package"
   artifacts:
     paths:
@@ -460,21 +434,18 @@ upload:
   needs: [package_image, package_artifacts, package_esdk, package_standardsdk]
   script:
     - apk add --update curl && rm -rf /var/cache/apk/*
-    
     # Install JFrog CLI
     - |
       echo "Installing JFrog CLI..."
       curl -fL https://install-cli.jfrog.io | sh
       chmod +x /usr/local/bin/jf
-    
     # Configure Artifactory instance with JFrog CLI
     - /usr/local/bin/jf --version
     - /usr/local/bin/jf c add artifactory-server --url=$ART_PLAT_URL --user=$ART_PLAT_USER --password=$ART_PLAT_PASS
     - /usr/local/bin/jf rt ping
-    
     # Upload to Artifactory with retries and parallelism
     - |
       echo "Uploading to Artifactory..."
       retry 3 10 /usr/local/bin/jf rt u --threads=8 --detailed-summary --flat=false --recursive "x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk*-2.2.0.zip" qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/
-      handle_error "Failed to upload artifacts to Artifactory"
-  when: manual  # Make upload step manual to allow for verification before uploading
+    - handle_error "Failed to upload artifacts to Artifactory"
+  when: manual # Make upload step manual to allow for verification before uploading

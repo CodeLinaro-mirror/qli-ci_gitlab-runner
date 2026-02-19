@@ -160,44 +160,11 @@ find . -maxdepth 2 -type d | sort
 echo "Looking for setup scripts:"
 find . -name "setup-environment" -o -name "set_bb_env.sh" -o -name "oe-init-build-env" | sort
 
-# Create a wrapper function to source the setup script
-# This prevents the 'exit' in the sourced script from terminating our script
-source_with_exit_trap() {
-    # Create a temporary script that sources the target script
-    local target_script="$1"
-    local build_dir="$2"
-    
-    # Create a temporary file
-    local temp_script=$(mktemp)
-    
-    # Write a wrapper script that sources the target script
-    cat > "$temp_script" << EOF
-#!/bin/bash
-source "$target_script" "$build_dir"
-echo "SETUP_SCRIPT_SOURCED=1" > /tmp/setup_sourced
-echo "SETUP_SCRIPT_PWD=\$(pwd)" >> /tmp/setup_sourced
-echo "SETUP_SCRIPT_PATH=\$PATH" >> /tmp/setup_sourced
-echo "SETUP_SCRIPT_BBPATH=\$BBPATH" >> /tmp/setup_sourced
-echo "SETUP_SCRIPT_BUILDDIR=\$BUILDDIR" >> /tmp/setup_sourced
-EOF
-    
-    # Make it executable
-    chmod +x "$temp_script"
-    
-    # Source it
-    source "$temp_script"
-    
-    # Clean up
-    rm -f "$temp_script"
-    
-    # Source the saved environment variables
-    if [ -f "/tmp/setup_sourced" ]; then
-        source /tmp/setup_sourced
-        echo "Setup script environment sourced successfully"
-    else
-        echo "WARNING: Setup script did not create environment file"
-    fi
-}
+# Patch the setup script to prevent it from exiting
+if [ -f "scripts/patch_setup_script.sh" ]; then
+    echo "Patching setup script to prevent exit..."
+    bash scripts/patch_setup_script.sh
+fi
 
 # Check for setup-environment symlink in current directory
 if [ -L "setup-environment" ]; then
@@ -205,18 +172,8 @@ if [ -L "setup-environment" ]; then
     # Export MACHINE and DISTRO as environment variables
     export MACHINE="$MACHINE"
     export DISTRO="$DISTRO"
-    
-    # Source the setup script using our wrapper
-    source_with_exit_trap "./setup-environment" "build-$DISTRO"
-    
-    # Check if we need to change directory to the build directory
-    if [ -n "$SETUP_SCRIPT_PWD" ] && [ -d "$SETUP_SCRIPT_PWD" ]; then
-        echo "Changing to build directory: $SETUP_SCRIPT_PWD"
-        cd "$SETUP_SCRIPT_PWD"
-    elif [ -d "build-$DISTRO" ]; then
-        echo "Changing to build directory: build-$DISTRO"
-        cd "build-$DISTRO"
-    fi
+    # Source the setup script
+    source setup-environment build-$DISTRO
     
     # Debug: Check if environment was set up correctly
     echo "Environment after sourcing setup-environment:"
@@ -229,18 +186,8 @@ elif [ -f "layers/meta-qcom-distro/set_bb_env.sh" ]; then
     # Export MACHINE and DISTRO as environment variables
     export MACHINE="$MACHINE"
     export DISTRO="$DISTRO"
-    
-    # Source the setup script using our wrapper
-    source_with_exit_trap "./layers/meta-qcom-distro/set_bb_env.sh" "build-$DISTRO"
-    
-    # Check if we need to change directory to the build directory
-    if [ -n "$SETUP_SCRIPT_PWD" ] && [ -d "$SETUP_SCRIPT_PWD" ]; then
-        echo "Changing to build directory: $SETUP_SCRIPT_PWD"
-        cd "$SETUP_SCRIPT_PWD"
-    elif [ -d "build-$DISTRO" ]; then
-        echo "Changing to build directory: build-$DISTRO"
-        cd "build-$DISTRO"
-    fi
+    # Source the setup script
+    source layers/meta-qcom-distro/set_bb_env.sh build-$DISTRO
     
     # Debug: Check if environment was set up correctly
     echo "Environment after sourcing set_bb_env.sh:"

@@ -104,6 +104,9 @@ RUN chmod +x /home/$USER/scripts/build.sh
 # Switch to non-root user
 USER $USER
 
+# Ensure PATH includes /usr/local/bin
+ENV PATH="/usr/local/bin:${PATH}"
+
 # Configure .gitconfig
 RUN git config --global user.email $USER@codelinaro.com \
     && git config --global user.name $USER

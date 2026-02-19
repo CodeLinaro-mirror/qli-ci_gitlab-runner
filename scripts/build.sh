@@ -4,6 +4,9 @@
 
 set -e
 
+# Ensure PATH includes /usr/local/bin
+export PATH="/usr/local/bin:${PATH}"
+
 # Default values
 URL=""
 BRANCH=""

@@ -75,6 +75,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-setuptools \
     && rm -rf /var/lib/apt/lists/*
 
+# Install repo tool
+RUN wget -qP /usr/local/bin https://storage.googleapis.com/git-repo-downloads/repo \
+    && chmod a+x /usr/local/bin/repo
+
 # Stage 4: Final image with build script
 FROM devtools
 
@@ -87,6 +91,9 @@ RUN chmod +x /home/$USER/scripts/build.sh
 
 # Switch to non-root user
 USER $USER
+
+# Ensure PATH includes /usr/local/bin
+ENV PATH="/usr/local/bin:${PATH}"
 
 # Add healthcheck
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

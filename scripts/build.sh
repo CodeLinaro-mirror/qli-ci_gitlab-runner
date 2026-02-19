@@ -2,7 +2,10 @@
 # Build script for Qualcomm Linux Integration builds
 # This script is the entrypoint for the Docker container
 
+# Enable debugging
 set -e
+# Uncomment the line below for verbose debugging
+# set -x
 
 # Ensure PATH includes /usr/local/bin
 export PATH="/usr/local/bin:${PATH}"
@@ -151,6 +154,12 @@ find . -name "README*" | xargs -I{} head -n 20 {} 2>/dev/null || true
 # Create a simple setup environment
 echo "Creating build environment manually..."
 
+# Debug: Show repository structure before setup
+echo "Repository structure before setup:"
+find . -maxdepth 2 -type d | sort
+echo "Looking for setup scripts:"
+find . -name "setup-environment" -o -name "set_bb_env.sh" -o -name "oe-init-build-env" | sort
+
 # Check for setup-environment symlink in current directory
 if [ -L "setup-environment" ]; then
     echo "Found setup-environment symlink, using it"
@@ -159,6 +168,13 @@ if [ -L "setup-environment" ]; then
     export DISTRO="$DISTRO"
     # Source the setup script
     source setup-environment build-$DISTRO
+    
+    # Debug: Check if environment was set up correctly
+    echo "Environment after sourcing setup-environment:"
+    env | grep -E 'BBPATH|BUILDDIR|MACHINE|DISTRO'
+    echo "Current directory after setup: $(pwd)"
+    echo "Directory contents after setup:"
+    ls -la
 elif [ -f "layers/meta-qcom-distro/set_bb_env.sh" ]; then
     echo "Found set_bb_env.sh in layers/meta-qcom-distro, using it"
     # Export MACHINE and DISTRO as environment variables
@@ -166,9 +182,23 @@ elif [ -f "layers/meta-qcom-distro/set_bb_env.sh" ]; then
     export DISTRO="$DISTRO"
     # Source the setup script
     source layers/meta-qcom-distro/set_bb_env.sh build-$DISTRO
+    
+    # Debug: Check if environment was set up correctly
+    echo "Environment after sourcing set_bb_env.sh:"
+    env | grep -E 'BBPATH|BUILDDIR|MACHINE|DISTRO'
+    echo "Current directory after setup: $(pwd)"
+    echo "Directory contents after setup:"
+    ls -la
 elif [ -d "layers/poky" ]; then
     echo "Found poky directory in layers, using standard Yocto setup"
     source layers/poky/oe-init-build-env build-$DISTRO
+    
+    # Debug: Check if environment was set up correctly
+    echo "Environment after sourcing oe-init-build-env from layers/poky:"
+    env | grep -E 'BBPATH|BUILDDIR|MACHINE|DISTRO'
+    echo "Current directory after setup: $(pwd)"
+    echo "Directory contents after setup:"
+    ls -la
     
     # Configure build
     echo "Configuring build for $MACHINE and $DISTRO"
@@ -186,6 +216,13 @@ elif [ -d "poky" ]; then
     echo "Found poky directory, using standard Yocto setup"
     source poky/oe-init-build-env build-$DISTRO
     
+    # Debug: Check if environment was set up correctly
+    echo "Environment after sourcing oe-init-build-env from poky:"
+    env | grep -E 'BBPATH|BUILDDIR|MACHINE|DISTRO'
+    echo "Current directory after setup: $(pwd)"
+    echo "Directory contents after setup:"
+    ls -la
+    
     # Configure build
     echo "Configuring build for $MACHINE and $DISTRO"
     echo "MACHINE = \"$MACHINE\"" > conf/local.conf
@@ -201,8 +238,28 @@ elif [ -d "poky" ]; then
 else
     echo "ERROR: Could not find poky directory or any standard Yocto setup"
     echo "Repository structure:"
-    find . -type d -maxdepth 2 | sort
+    find . -type d -maxdepth 3 | sort
+    echo "Searching for any setup scripts in the repository:"
+    find . -name "*setup*" -o -name "*init*" -o -name "*env*" | grep -v ".git" | sort
     exit 1
+fi
+
+# Verify that we're in the build directory
+if [ ! -d "conf" ]; then
+    echo "ERROR: Not in build directory after sourcing setup script"
+    echo "Current directory: $(pwd)"
+    echo "Directory contents:"
+    ls -la
+    echo "Trying to find build directory..."
+    BUILD_DIR=$(find . -name "conf" -type d | head -n 1)
+    if [ -n "$BUILD_DIR" ]; then
+        echo "Found potential build directory at: $BUILD_DIR"
+        cd "$(dirname "$BUILD_DIR")"
+        echo "Changed to directory: $(pwd)"
+    else
+        echo "Could not find build directory"
+        exit 1
+    fi
 fi
 
 echo "Don't remove: Temp Fix: After Source"
@@ -210,6 +267,12 @@ echo "Don't remove: Temp Fix: After Source"
 # Check if bitbake is available, try to install it if not
 if ! command -v bitbake &> /dev/null; then
     echo "WARNING: bitbake command not found. Attempting to install it..."
+    
+    # Debug: Check PATH and current directory
+    echo "Current PATH: $PATH"
+    echo "Current directory: $(pwd)"
+    echo "Directory contents:"
+    ls -la
     
     # Try to install bitbake
     if install_bitbake; then
@@ -237,11 +300,31 @@ if ! command -v bitbake &> /dev/null; then
                 echo "ERROR: Still cannot find bitbake after sourcing oe-init-build-env"
                 exit 1
             fi
+        elif [ -d "../poky" ]; then
+            echo "Found ../poky directory, trying to set up environment manually"
+            source ../poky/oe-init-build-env
+            if ! command -v bitbake &> /dev/null; then
+                echo "ERROR: Still cannot find bitbake after sourcing oe-init-build-env"
+                exit 1
+            fi
+        elif [ -d "../layers/poky" ]; then
+            echo "Found ../layers/poky directory, trying to set up environment manually"
+            source ../layers/poky/oe-init-build-env
+            if ! command -v bitbake &> /dev/null; then
+                echo "ERROR: Still cannot find bitbake after sourcing oe-init-build-env"
+                exit 1
+            fi
         else
             echo "ERROR: Could not find poky directory to set up Yocto environment"
+            echo "Searching for poky directory:"
+            find .. -name "poky" -type d | sort
             exit 1
         fi
     fi
+else
+    echo "Bitbake is available in PATH"
+    which bitbake
+    bitbake --version
 fi
 
 # Check if we should use incremental build
@@ -297,6 +380,54 @@ env | sort
     bitbake --version
 fi
 
+# Verify we're in the right directory and have the right environment before running bitbake
+echo "Pre-bitbake verification:"
+echo "Current directory: $(pwd)"
+echo "Checking for conf/local.conf:"
+if [ -f "conf/local.conf" ]; then
+    echo "conf/local.conf exists"
+    grep -E "MACHINE|DISTRO" conf/local.conf
+else
+    echo "ERROR: conf/local.conf does not exist in current directory"
+    echo "Directory contents:"
+    ls -la
+    echo "Trying to find conf/local.conf:"
+    find . -name "local.conf" | sort
+    
+    # Try to find and change to build directory
+    BUILD_DIR=$(find . -name "local.conf" -type f -path "*/conf/*" | head -n 1)
+    if [ -n "$BUILD_DIR" ]; then
+        BUILD_DIR=$(dirname "$BUILD_DIR")
+        BUILD_DIR=$(dirname "$BUILD_DIR")
+        echo "Found build directory at: $BUILD_DIR"
+        cd "$BUILD_DIR"
+        echo "Changed to directory: $(pwd)"
+    else
+        echo "Could not find build directory with conf/local.conf"
+        exit 1
+    fi
+fi
+
+# Check if MACHINE and DISTRO are set in the environment
+if [ -z "$MACHINE" ] || [ -z "$DISTRO" ]; then
+    echo "WARNING: MACHINE or DISTRO not set in environment"
+    echo "Setting from local.conf if possible"
+    if [ -f "conf/local.conf" ]; then
+        MACHINE_FROM_CONF=$(grep -oP 'MACHINE\s*=\s*"\K[^"]+' conf/local.conf)
+        DISTRO_FROM_CONF=$(grep -oP 'DISTRO\s*=\s*"\K[^"]+' conf/local.conf)
+        
+        if [ -n "$MACHINE_FROM_CONF" ]; then
+            export MACHINE="$MACHINE_FROM_CONF"
+            echo "Set MACHINE=$MACHINE from conf/local.conf"
+        fi
+        
+        if [ -n "$DISTRO_FROM_CONF" ]; then
+            export DISTRO="$DISTRO_FROM_CONF"
+            echo "Set DISTRO=$DISTRO from conf/local.conf"
+        fi
+    fi
+fi
+
 # Run bitbake with tee to capture output and timeout
 echo "Running bitbake $IMAGE with timeout of ${BUILD_TIMEOUT}s..."
 set -o pipefail  # Make sure pipe failures are propagated
@@ -314,9 +445,21 @@ timeout_handler() {
 ( sleep ${BUILD_TIMEOUT} && timeout_handler ) &
 TIMEOUT_PID=$!
 
-# Run bitbake
-bitbake "$IMAGE" 2>&1 | tee "$BITBAKE_LOG"
+# Verify bitbake is available one last time
+if ! command -v bitbake &> /dev/null; then
+    echo "CRITICAL ERROR: bitbake command not found just before execution"
+    echo "PATH: $PATH"
+    echo "Current directory: $(pwd)"
+    exit 1
+fi
+
+# Run bitbake with explicit path if needed
+BITBAKE_CMD=$(which bitbake)
+echo "Using bitbake command: $BITBAKE_CMD"
+echo "Starting bitbake build at $(date)"
+"$BITBAKE_CMD" "$IMAGE" 2>&1 | tee "$BITBAKE_LOG"
 BITBAKE_EXIT_CODE=${PIPESTATUS[0]}
+echo "Bitbake completed at $(date) with exit code: $BITBAKE_EXIT_CODE"
 
 # Kill the timeout process if bitbake completes
 kill $TIMEOUT_PID 2>/dev/null || true

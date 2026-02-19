@@ -271,58 +271,58 @@ build:
       echo "Docker tag: ${DOCKER_TAG}"
       docker images | grep "${DOCKER_TAG}" || echo "Docker image not found!"
       
-      # Create a script to run inside the container
-      cat > docker-build-script.sh << 'EOF'
-      #!/bin/bash
-      set -e
+                  # Create a script to run inside the container
+            cat > docker-build-script.sh << 'EOF'
+            #!/bin/bash
+            set -e
 
-      # Extract arguments
-      WORK_DIR="$1"
-      USER="$2"
-      URL="$3"
-      BRANCH="$4"
-      MANIFEST_FILE="$5"
-      MACHINE="$6"
-      DISTRO="$7"
-      IMAGE="$8"
-      ARCH="$9"
-      shift 9
-      
-      # Process any additional arguments
-      EXTRA_ARGS=""
-      while [[ $# -gt 0 ]]; do
-        EXTRA_ARGS="$EXTRA_ARGS $1 $2"
-        shift 2
-      done
+            # Extract arguments
+            WORK_DIR="$1"
+            USER="$2"
+            URL="$3"
+            BRANCH="$4"
+            MANIFEST_FILE="$5"
+            MACHINE="$6"
+            DISTRO="$7"
+            IMAGE="$8"
+            ARCH="$9"
+            shift 9
+            
+            # Process any additional arguments
+            EXTRA_ARGS=""
+            while [[ $# -gt 0 ]]; do
+              EXTRA_ARGS="$EXTRA_ARGS $1 $2"
+              shift 2
+            done
 
       cd /home/${USER}
 
-      # Print environment information
-      echo "=== Environment Information ==="
-      echo "User: $(whoami)"
-      echo "Working directory: $(pwd)"
-      echo "Network connectivity test:"
-      ping -c 3 8.8.8.8 || echo "Warning: Cannot ping Google DNS"
-      ping -c 3 github.com || echo "Warning: Cannot ping GitHub"
+            # Print environment information
+            echo "=== Environment Information ==="
+            echo "User: $(whoami)"
+            echo "Working directory: $(pwd)"
+            echo "Network connectivity test:"
+            ping -c 3 8.8.8.8 || echo "Warning: Cannot ping Google DNS"
+            ping -c 3 github.com || echo "Warning: Cannot ping GitHub"
 
-      # Run the build script with detailed logging
-      echo "=== Starting Build Script ==="
-      set -x
-      /home/${USER}/scripts/build.sh \
-        -u "${URL}" \
-        -b "${BRANCH}" \
-        -m "${MANIFEST_FILE}" \
-        -M "${MACHINE}" \
-        -d "${DISTRO}" \
-        -i "${IMAGE}" \
-        -w "${WORK_DIR}" \
-        -a "${ARCH}" \
-        ${EXTRA_ARGS}
+            # Run the build script with detailed logging
+            echo "=== Starting Build Script ==="
+            set -x
+            /home/${USER}/scripts/run_build.sh \
+              -u "${URL}" \
+              -b "${BRANCH}" \
+              -m "${MANIFEST_FILE}" \
+              -M "${MACHINE}" \
+              -d "${DISTRO}" \
+              -i "${IMAGE}" \
+              -w "${WORK_DIR}" \
+              -a "${ARCH}" \
+              ${EXTRA_ARGS}
 
-      BUILD_RESULT=$?
-      echo "=== Build Script Completed with Exit Code: ${BUILD_RESULT} ==="
-      exit ${BUILD_RESULT}
-      EOF
+            BUILD_RESULT=$?
+            echo "=== Build Script Completed with Exit Code: ${BUILD_RESULT} ==="
+            exit ${BUILD_RESULT}
+            EOF
             chmod +x docker-build-script.sh
             
             # Run the container with the script
@@ -332,7 +332,6 @@ build:
               -v "${DOWNLOADS_DIR}":/downloads \
               -v "${SSTATE_DIR}":/sstate-cache \
               -v "${BUILD_DIR}":/build-cache \
-              -v "$(pwd)/docker-build-script.sh":/docker-build-script.sh \
               -e DL_DIR=/downloads \
               -e SSTATE_DIR=/sstate-cache \
               -e BB_NUMBER_THREADS="${BB_NUMBER_THREADS}" \
@@ -343,19 +342,17 @@ build:
               -e NO_PROXY="${NO_PROXY}" \
               --dns 8.8.8.8 \
               --dns 8.8.4.4 \
-              --entrypoint /docker-build-script.sh \
+              --entrypoint /home/${DOCKER_USER}/scripts/run_build.sh \
               "${DOCKER_TAG}" \
-              "${WORK_DIR}/${DOCKER_TAG}" \
-              "${DOCKER_USER}" \
-              "${URL}" \
-              "${BRANCH}" \
-              "${MANIFEST_FILE}" \
-              "${MACHINE}" \
-              "${DISTRO}" \
-              "${IMAGE}" \
-              "${ARCH}" \
-              "--timeout" \
-              "14400"
+              "-u" "${URL}" \
+              "-b" "${BRANCH}" \
+              "-m" "${MANIFEST_FILE}" \
+              "-M" "${MACHINE}" \
+              "-d" "${DISTRO}" \
+              "-i" "${IMAGE}" \
+              "-w" "${WORK_DIR}/${DOCKER_TAG}" \
+              "-a" "${ARCH}" \
+              "-t" "${BUILD_TIMEOUT}"
             
             # Check the exit code
             DOCKER_EXIT_CODE=$?

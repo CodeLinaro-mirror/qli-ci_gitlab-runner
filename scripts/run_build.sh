@@ -102,10 +102,10 @@ export DISTRO="$DISTRO"
 # Source the setup script
 if [ -L "setup-environment" ]; then
     echo "Sourcing setup-environment..."
-    source setup-environment build-$DISTRO
+    source setup-environment build-$DISTRO || true
 elif [ -f "layers/meta-qcom-distro/set_bb_env.sh" ]; then
     echo "Sourcing layers/meta-qcom-distro/set_bb_env.sh..."
-    source layers/meta-qcom-distro/set_bb_env.sh build-$DISTRO
+    source layers/meta-qcom-distro/set_bb_env.sh build-$DISTRO || true
 elif [ -d "layers/poky" ]; then
     echo "Sourcing layers/poky/oe-init-build-env..."
     source layers/poky/oe-init-build-env build-$DISTRO
@@ -150,6 +150,37 @@ echo "PATH: \$PATH"
 echo "BBPATH: \$BBPATH"
 echo "BUILDDIR: \$BUILDDIR"
 
+# Check if we're in the build directory
+if [ ! -d "conf" ]; then
+    echo "Not in build directory after sourcing setup script"
+    echo "Looking for build directory..."
+    
+    # Try to find the build directory
+    BUILD_DIR=\$(find . -name "conf" -type d | head -n 1)
+    if [ -n "\$BUILD_DIR" ]; then
+        BUILD_DIR=\$(dirname "\$BUILD_DIR")
+        echo "Found build directory at: \$BUILD_DIR"
+        cd "\$BUILD_DIR"
+        echo "Changed to directory: \$(pwd)"
+    else
+        # Try common build directory names
+        for dir in "build-$DISTRO" "build" "../build-$DISTRO" "../build"; do
+            if [ -d "\$dir/conf" ]; then
+                echo "Found build directory at: \$dir"
+                cd "\$dir"
+                echo "Changed to directory: \$(pwd)"
+                break
+            fi
+        done
+    fi
+    
+    # Check again if we're in the build directory
+    if [ ! -d "conf" ]; then
+        echo "ERROR: Could not find build directory"
+        exit 1
+    fi
+fi
+
 # Configure build optimizations
 cat >> conf/local.conf << EOL
 # Optimization settings
@@ -170,7 +201,29 @@ if ! command -v bitbake &> /dev/null; then
     echo "PATH: \$PATH"
     echo "Looking for bitbake:"
     find .. -name "bitbake" -type f -executable | sort
-    exit 1
+    
+    # Try to find bitbake in common locations
+    BITBAKE_CANDIDATES=(
+        "../layers/poky/bitbake/bin/bitbake"
+        "../poky/bitbake/bin/bitbake"
+        "../../layers/poky/bitbake/bin/bitbake"
+        "../../poky/bitbake/bin/bitbake"
+    )
+    
+    for candidate in "\${BITBAKE_CANDIDATES[@]}"; do
+        if [ -x "\$candidate" ]; then
+            echo "Found bitbake at \$candidate"
+            export PATH="\$(dirname "\$candidate"):\$PATH"
+            echo "Added \$(dirname "\$candidate") to PATH"
+            break
+        fi
+    done
+    
+    # Check again if bitbake is available
+    if ! command -v bitbake &> /dev/null; then
+        echo "ERROR: Could not find bitbake"
+        exit 1
+    fi
 fi
 
 # Create log directory

@@ -103,10 +103,11 @@ FROM devtools
 # Set working directory
 WORKDIR /home/$USER/app
 
-# Copy build script
+# Copy build scripts
 COPY --chown=$USER:$USER scripts/build.sh /home/$USER/scripts/build.sh
+COPY --chown=$USER:$USER scripts/run_build.sh /home/$USER/scripts/run_build.sh
 COPY --chown=$USER:$USER scripts/patch_setup_script.sh /home/$USER/scripts/patch_setup_script.sh
-RUN chmod +x /home/$USER/scripts/build.sh /home/$USER/scripts/patch_setup_script.sh
+RUN chmod +x /home/$USER/scripts/build.sh /home/$USER/scripts/run_build.sh /home/$USER/scripts/patch_setup_script.sh
 
 # Switch to non-root user
 USER $USER
@@ -122,5 +123,5 @@ RUN git config --global user.email $USER@codelinaro.com \
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
   CMD ps aux | grep -q "[b]itbake" || exit 1
 
-# Set entrypoint to build script
-ENTRYPOINT ["/home/$USER/scripts/build.sh"]
+# Set entrypoint to run_build script
+ENTRYPOINT ["/home/$USER/scripts/run_build.sh"]

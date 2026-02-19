@@ -286,6 +286,14 @@ build:
       DISTRO="$7"
       IMAGE="$8"
       ARCH="$9"
+      shift 9
+      
+      # Process any additional arguments
+      EXTRA_ARGS=""
+      while [[ $# -gt 0 ]]; do
+        EXTRA_ARGS="$EXTRA_ARGS $1 $2"
+        shift 2
+      done
 
       cd /home/${USER}
 
@@ -308,7 +316,8 @@ build:
         -d "${DISTRO}" \
         -i "${IMAGE}" \
         -w "${WORK_DIR}" \
-        -a "${ARCH}"
+        -a "${ARCH}" \
+        ${EXTRA_ARGS}
 
       BUILD_RESULT=$?
       echo "=== Build Script Completed with Exit Code: ${BUILD_RESULT} ==="
@@ -344,7 +353,9 @@ build:
               "${MACHINE}" \
               "${DISTRO}" \
               "${IMAGE}" \
-              "${ARCH}"
+              "${ARCH}" \
+              "--timeout" \
+              "14400"
             
             # Check the exit code
             DOCKER_EXIT_CODE=$?

@@ -7,6 +7,45 @@ set -e
 # Ensure PATH includes /usr/local/bin
 export PATH="/usr/local/bin:${PATH}"
 
+# Function to install bitbake if not found
+install_bitbake() {
+    echo "Attempting to install bitbake..."
+    
+    # Check if we can use apt to install it
+    if command -v apt-get &> /dev/null; then
+        echo "Using apt to install bitbake"
+        apt-get update
+        apt-get install -y bitbake || {
+            echo "Failed to install bitbake via apt"
+            return 1
+        }
+        return 0
+    fi
+    
+    # If apt is not available, try to install from source
+    echo "Installing bitbake from source"
+    TEMP_DIR=$(mktemp -d)
+    cd "$TEMP_DIR"
+    
+    # Clone poky repository which contains bitbake
+    git clone --depth 1 https://git.yoctoproject.org/git/poky || {
+        echo "Failed to clone poky repository"
+        return 1
+    }
+    
+    # Add bitbake to PATH
+    export PATH="$TEMP_DIR/poky/bitbake/bin:$PATH"
+    
+    # Verify installation
+    if command -v bitbake &> /dev/null; then
+        echo "Successfully installed bitbake from source"
+        return 0
+    else
+        echo "Failed to install bitbake from source"
+        return 1
+    fi
+}
+
 # Default values
 URL=""
 BRANCH=""
@@ -17,6 +56,7 @@ IMAGE=""
 WORK_DIR=""
 ARCH=""
 CLEAN_BUILD="false"
+BUILD_TIMEOUT=14400  # Default timeout: 4 hours (in seconds)
 
 # Parse command line arguments
 while [[ $# -gt 0 ]]; do
@@ -56,6 +96,10 @@ while [[ $# -gt 0 ]]; do
         -c|--clean)
             CLEAN_BUILD="true"
             shift
+            ;;
+        -t|--timeout)
+            BUILD_TIMEOUT="$2"
+            shift 2
             ;;
         *)
             echo "Unknown option: $1"
@@ -163,6 +207,43 @@ fi
 
 echo "Don't remove: Temp Fix: After Source"
 
+# Check if bitbake is available, try to install it if not
+if ! command -v bitbake &> /dev/null; then
+    echo "WARNING: bitbake command not found. Attempting to install it..."
+    
+    # Try to install bitbake
+    if install_bitbake; then
+        echo "Successfully installed bitbake"
+    else
+        echo "ERROR: Failed to install bitbake. The Yocto environment may not be properly set up."
+        echo "Current PATH: $PATH"
+        echo "Current directory: $(pwd)"
+        echo "Directory contents:"
+        ls -la
+        
+        # Check if we're in a Yocto environment
+        echo "Checking for Yocto environment..."
+        if [ -d "poky" ]; then
+            echo "Found poky directory, trying to set up environment manually"
+            source poky/oe-init-build-env
+            if ! command -v bitbake &> /dev/null; then
+                echo "ERROR: Still cannot find bitbake after sourcing oe-init-build-env"
+                exit 1
+            fi
+        elif [ -d "layers/poky" ]; then
+            echo "Found layers/poky directory, trying to set up environment manually"
+            source layers/poky/oe-init-build-env
+            if ! command -v bitbake &> /dev/null; then
+                echo "ERROR: Still cannot find bitbake after sourcing oe-init-build-env"
+                exit 1
+            fi
+        else
+            echo "ERROR: Could not find poky directory to set up Yocto environment"
+            exit 1
+        fi
+    fi
+fi
+
 # Check if we should use incremental build
 if [ "$USE_INCREMENTAL" = "true" ] && [ -d "/build-cache" ] && [ "$CLEAN_BUILD" != "true" ]; then
     echo "Using incremental build from cache"
@@ -210,9 +291,38 @@ free -m
 echo "Environment variables:"
 env | sort
 
-# Run bitbake with tee to capture output
-bitbake "$IMAGE" 2>&1 | tee "$BITBAKE_LOG" || {
-    BITBAKE_EXIT_CODE=$?
+# Check bitbake version
++if command -v bitbake &> /dev/null; then
+    echo "Bitbake version:"
+    bitbake --version
+fi
+
+# Run bitbake with tee to capture output and timeout
+echo "Running bitbake $IMAGE with timeout of ${BUILD_TIMEOUT}s..."
+set -o pipefail  # Make sure pipe failures are propagated
+
+# Create a timeout function
+timeout_handler() {
+    echo "ERROR: Build timed out after ${BUILD_TIMEOUT} seconds"
+    ps aux | grep bitbake
+    echo "Killing bitbake processes..."
+    pkill -f bitbake || true
+    exit 124  # Standard timeout exit code
+}
+
+# Set up timeout
+( sleep ${BUILD_TIMEOUT} && timeout_handler ) &
+TIMEOUT_PID=$!
+
+# Run bitbake
+bitbake "$IMAGE" 2>&1 | tee "$BITBAKE_LOG"
+BITBAKE_EXIT_CODE=${PIPESTATUS[0]}
+
+# Kill the timeout process if bitbake completes
+kill $TIMEOUT_PID 2>/dev/null || true
+
+# Check if bitbake failed
+if [ $BITBAKE_EXIT_CODE -ne 0 ]; then
     echo "ERROR: bitbake command failed with exit code $BITBAKE_EXIT_CODE"
     
     # Check for common error patterns in the log
@@ -225,6 +335,15 @@ bitbake "$IMAGE" 2>&1 | tee "$BITBAKE_LOG" || {
         echo "ERROR: Recipe parsing error detected. Check recipe syntax."
     elif grep -q "Failed to fetch" "$BITBAKE_LOG"; then
         echo "ERROR: Failed to fetch packages. Check network connectivity."
+    elif grep -q "ERROR:" "$BITBAKE_LOG"; then
+        echo "Found ERROR messages in the log:"
+        grep -n "ERROR:" "$BITBAKE_LOG" | tail -n 20
+    elif grep -q "\[ERROR\]" "$BITBAKE_LOG"; then
+        echo "Found [ERROR] messages in the log:"
+        grep -n "\[ERROR\]" "$BITBAKE_LOG" | tail -n 20
+    elif grep -q "fatal:" "$BITBAKE_LOG"; then
+        echo "Found fatal error messages in the log:"
+        grep -n "fatal:" "$BITBAKE_LOG" | tail -n 20
     fi
     
     # Print the last 200 lines of the bitbake log
@@ -241,7 +360,7 @@ bitbake "$IMAGE" 2>&1 | tee "$BITBAKE_LOG" || {
     free -m
     
     exit $BITBAKE_EXIT_CODE
-}
+fi
 
 # After bitbake
 echo "Bitbake exit code: $?"

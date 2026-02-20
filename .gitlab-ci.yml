@@ -421,9 +421,16 @@ package_image:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts in persistent storage..."
     - ls -la "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/" || echo "No artifacts found in persistent storage"
+    
+    # Create a temporary directory with the desired structure
+    - mkdir -p temp_package/qcs6490-rb3gen2-core-kit
+    - cp -r "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qcom-multimedia-image" temp_package/qcs6490-rb3gen2-core-kit/
+    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
+    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
+    
     - echo "Creating image ZIP package..."
-    - time_cmd "Create image ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip -j "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qcom-multimedia-image" "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf"
-    - handle_error "Failed to create image ZIP package"
+    - cd temp_package && time_cmd "Create image ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip qcs6490-rb3gen2-core-kit
+    - cd .. && handle_error "Failed to create image ZIP package"
   artifacts:
     paths:
       - x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip
@@ -437,9 +444,16 @@ package_artifacts:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts in persistent storage..."
     - ls -la "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/" || echo "No artifacts found in persistent storage"
+    
+    # Create a temporary directory with the desired structure
+    - mkdir -p temp_package/qcs6490-rb3gen2-core-kit
+    - cp -r "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts" temp_package/qcs6490-rb3gen2-core-kit/
+    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
+    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
+    
     - echo "Creating artifacts ZIP package..."
-    - time_cmd "Create artifacts ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip -j "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts" "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf"
-    - handle_error "Failed to create artifacts ZIP package"
+    - cd temp_package && time_cmd "Create artifacts ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip qcs6490-rb3gen2-core-kit
+    - cd .. && handle_error "Failed to create artifacts ZIP package"
   artifacts:
     paths:
       - x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip
@@ -453,9 +467,18 @@ package_esdk:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts in persistent storage..."
     - ls -la "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/" || echo "No artifacts found in persistent storage"
+    
+    # Create a temporary directory with the desired structure
+    - mkdir -p temp_package/qcs6490-rb3gen2-core-kit/sdk
+    
+    # Copy only the extended toolchain files
+    - find "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk" -name "*-toolchain-ext-*.sh" -exec cp {} temp_package/qcs6490-rb3gen2-core-kit/sdk/ \;
+    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
+    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
+    
     - echo "Creating esdk ZIP package..."
-    - time_cmd "Create esdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip -j "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk" -i "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh" "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf"
-    - handle_error "Failed to create esdk ZIP package"
+    - cd temp_package && time_cmd "Create esdk ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip qcs6490-rb3gen2-core-kit
+    - cd .. && handle_error "Failed to create esdk ZIP package"
   artifacts:
     paths:
       - x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip
@@ -469,9 +492,18 @@ package_standardsdk:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts in persistent storage..."
     - ls -la "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/" || echo "No artifacts found in persistent storage"
+    
+    # Create a temporary directory with the desired structure
+    - mkdir -p temp_package/qcs6490-rb3gen2-core-kit/sdk
+    
+    # Copy standard toolchain files (excluding extended toolchain files)
+    - find "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk" -name "*-toolchain-*.sh" ! -name "*-toolchain-ext-*.sh" -exec cp {} temp_package/qcs6490-rb3gen2-core-kit/sdk/ \;
+    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
+    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
+    
     - echo "Creating standardsdk ZIP package..."
-    - time_cmd "Create standardsdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip -j "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk" -i "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh" -x "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh" "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf"
-    - handle_error "Failed to create standardsdk ZIP package"
+    - cd temp_package && time_cmd "Create standardsdk ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip qcs6490-rb3gen2-core-kit
+    - cd .. && handle_error "Failed to create standardsdk ZIP package"
   artifacts:
     paths:
       - x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip

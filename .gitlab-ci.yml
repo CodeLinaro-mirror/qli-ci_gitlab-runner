@@ -364,40 +364,33 @@ build:
               exit $DOCKER_EXIT_CODE
             fi
             
-            # Create target directories in persistent storage
-            mkdir -p "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qcom-multimedia-image"
-            mkdir -p "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk"
-            mkdir -p "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts"
-            
-            # Copy build artifacts from container to persistent storage
-            echo "Copying build artifacts from container to persistent storage..."
-            time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/"
-            handle_error "Failed to copy image artifacts"
-            
-            time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk/"
-            handle_error "Failed to copy SDK artifacts"
-            
-            time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/"
-            handle_error "Failed to copy SDK product artifacts"
-            
-            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/"
-            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/"
-            
-            # Create empty marker files to ensure directories are preserved
-            touch "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/.keep"
-            touch "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk/.keep"
-            touch "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/.keep"
-            
-            # Also copy to target directory for artifacts (for backward compatibility)
+            # Create target directories
             mkdir -p target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
             mkdir -p target/qcs6490-rb3gen2-core-kit/sdk
             mkdir -p target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
             
-            cp -r "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/." target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
-            cp -r "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk/." target/qcs6490-rb3gen2-core-kit/sdk/
-            cp -r "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/." target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
-            cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" target/qcs6490-rb3gen2-core-kit/ || true
-            cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" target/qcs6490-rb3gen2-core-kit/ || true
+            # Copy build artifacts from container to target directory
+            echo "Copying build artifacts from container..."
+            time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
+            handle_error "Failed to copy image artifacts"
+            
+            time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. target/qcs6490-rb3gen2-core-kit/sdk/
+            handle_error "Failed to copy SDK artifacts"
+            
+            time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
+            handle_error "Failed to copy SDK product artifacts"
+            
+            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE target/qcs6490-rb3gen2-core-kit/
+            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf target/qcs6490-rb3gen2-core-kit/
+            
+            # Create empty marker files to ensure directories are preserved in artifacts
+            touch target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/.keep
+            touch target/qcs6490-rb3gen2-core-kit/sdk/.keep
+            touch target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/.keep
+            
+            # List the contents of the target directory to verify
+            echo "Listing contents of target directory:"
+            ls -la target/qcs6490-rb3gen2-core-kit/
             
             # Save build directory for future incremental builds
             if [ "$USE_INCREMENTAL" = false ]; then
@@ -419,14 +412,14 @@ package_image:
   needs: [build]
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
-    - echo "Checking build artifacts in persistent storage..."
-    - ls -la "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/" || echo "No artifacts found in persistent storage"
+    - echo "Checking build artifacts from previous job..."
+    - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "No artifacts found from build job"
     
     # Create a temporary directory with the desired structure
     - mkdir -p temp_package/qcs6490-rb3gen2-core-kit
-    - cp -r "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qcom-multimedia-image" temp_package/qcs6490-rb3gen2-core-kit/
-    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
-    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
+    - cp -r target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image temp_package/qcs6490-rb3gen2-core-kit/
+    - cp target/qcs6490-rb3gen2-core-kit/NOTICE temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
+    - cp target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
     
     - echo "Creating image ZIP package..."
     - cd temp_package && time_cmd "Create image ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip qcs6490-rb3gen2-core-kit
@@ -442,14 +435,14 @@ package_artifacts:
   needs: [build]
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
-    - echo "Checking build artifacts in persistent storage..."
-    - ls -la "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/" || echo "No artifacts found in persistent storage"
+    - echo "Checking build artifacts from previous job..."
+    - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "No artifacts found from build job"
     
     # Create a temporary directory with the desired structure
     - mkdir -p temp_package/qcs6490-rb3gen2-core-kit
-    - cp -r "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts" temp_package/qcs6490-rb3gen2-core-kit/
-    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
-    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
+    - cp -r target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts temp_package/qcs6490-rb3gen2-core-kit/
+    - cp target/qcs6490-rb3gen2-core-kit/NOTICE temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
+    - cp target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
     
     - echo "Creating artifacts ZIP package..."
     - cd temp_package && time_cmd "Create artifacts ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip qcs6490-rb3gen2-core-kit
@@ -465,16 +458,16 @@ package_esdk:
   needs: [build]
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
-    - echo "Checking build artifacts in persistent storage..."
-    - ls -la "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/" || echo "No artifacts found in persistent storage"
+    - echo "Checking build artifacts from previous job..."
+    - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "No artifacts found from build job"
     
     # Create a temporary directory with the desired structure
     - mkdir -p temp_package/qcs6490-rb3gen2-core-kit/sdk
     
     # Copy only the extended toolchain files
-    - find "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk" -name "*-toolchain-ext-*.sh" -exec cp {} temp_package/qcs6490-rb3gen2-core-kit/sdk/ \;
-    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
-    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
+    - find target/qcs6490-rb3gen2-core-kit/sdk -name "*-toolchain-ext-*.sh" -exec cp {} temp_package/qcs6490-rb3gen2-core-kit/sdk/ \;
+    - cp target/qcs6490-rb3gen2-core-kit/NOTICE temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
+    - cp target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
     
     - echo "Creating esdk ZIP package..."
     - cd temp_package && time_cmd "Create esdk ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip qcs6490-rb3gen2-core-kit
@@ -490,16 +483,16 @@ package_standardsdk:
   needs: [build]
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
-    - echo "Checking build artifacts in persistent storage..."
-    - ls -la "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/" || echo "No artifacts found in persistent storage"
+    - echo "Checking build artifacts from previous job..."
+    - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "No artifacts found from build job"
     
     # Create a temporary directory with the desired structure
     - mkdir -p temp_package/qcs6490-rb3gen2-core-kit/sdk
     
     # Copy standard toolchain files (excluding extended toolchain files)
-    - find "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/sdk" -name "*-toolchain-*.sh" ! -name "*-toolchain-ext-*.sh" -exec cp {} temp_package/qcs6490-rb3gen2-core-kit/sdk/ \;
-    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NOTICE" temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
-    - cp "${CACHE_DIR}/build-artifacts/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf" temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
+    - find target/qcs6490-rb3gen2-core-kit/sdk -name "*-toolchain-*.sh" ! -name "*-toolchain-ext-*.sh" -exec cp {} temp_package/qcs6490-rb3gen2-core-kit/sdk/ \;
+    - cp target/qcs6490-rb3gen2-core-kit/NOTICE temp_package/qcs6490-rb3gen2-core-kit/ || echo "NOTICE file not found"
+    - cp target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf temp_package/qcs6490-rb3gen2-core-kit/ || echo "LICENSE file not found"
     
     - echo "Creating standardsdk ZIP package..."
     - cd temp_package && time_cmd "Create standardsdk ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip qcs6490-rb3gen2-core-kit

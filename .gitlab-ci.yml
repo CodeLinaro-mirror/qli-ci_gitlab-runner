@@ -403,9 +403,13 @@ package_image:
   needs: [build]
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
+    - echo "Listing target directory contents..."
+    - ls -la
+    - ls -la target/ || echo "target directory not found"
+    - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "target/qcs6490-rb3gen2-core-kit/ directory not found"
     - echo "Creating image ZIP package..."
-    - time_cmd "Create image ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - handle_error "Failed to create image ZIP package"
+    - cd target && time_cmd "Create image ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip qcs6490-rb3gen2-core-kit/qcom-multimedia-image qcs6490-rb3gen2-core-kit/NOTICE qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - cd .. && handle_error "Failed to create image ZIP package"
   artifacts:
     paths:
       - x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip
@@ -417,9 +421,13 @@ package_artifacts:
   needs: [build]
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
+    - echo "Listing target directory contents..."
+    - ls -la
+    - ls -la target/ || echo "target directory not found"
+    - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "target/qcs6490-rb3gen2-core-kit/ directory not found"
     - echo "Creating artifacts ZIP package..."
-    - time_cmd "Create artifacts ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - handle_error "Failed to create artifacts ZIP package"
+    - cd target && time_cmd "Create artifacts ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts qcs6490-rb3gen2-core-kit/NOTICE qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - cd .. && handle_error "Failed to create artifacts ZIP package"
   artifacts:
     paths:
       - x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip
@@ -431,9 +439,13 @@ package_esdk:
   needs: [build]
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
+    - echo "Listing target directory contents..."
+    - ls -la
+    - ls -la target/ || echo "target directory not found"
+    - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "target/qcs6490-rb3gen2-core-kit/ directory not found"
     - echo "Creating esdk ZIP package..."
-    - time_cmd "Create esdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip target/qcs6490-rb3gen2-core-kit/sdk -i target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - handle_error "Failed to create esdk ZIP package"
+    - cd target && time_cmd "Create esdk ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip qcs6490-rb3gen2-core-kit/sdk -i qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh qcs6490-rb3gen2-core-kit/NOTICE qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - cd .. && handle_error "Failed to create esdk ZIP package"
   artifacts:
     paths:
       - x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip
@@ -445,9 +457,13 @@ package_standardsdk:
   needs: [build]
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
+    - echo "Listing target directory contents..."
+    - ls -la
+    - ls -la target/ || echo "target directory not found"
+    - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "target/qcs6490-rb3gen2-core-kit/ directory not found"
     - echo "Creating standardsdk ZIP package..."
-    - time_cmd "Create standardsdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip target/qcs6490-rb3gen2-core-kit/sdk -i target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh -x target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - handle_error "Failed to create standardsdk ZIP package"
+    - cd target && time_cmd "Create standardsdk ZIP" zip -r -0 ../x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip qcs6490-rb3gen2-core-kit/sdk -i qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh -x qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh qcs6490-rb3gen2-core-kit/NOTICE qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - cd .. && handle_error "Failed to create standardsdk ZIP package"
   artifacts:
     paths:
       - x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip

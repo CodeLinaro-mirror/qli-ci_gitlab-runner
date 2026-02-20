@@ -365,23 +365,23 @@ build:
             fi
             
             # Create target directories
-            mkdir -p /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
-            mkdir -p /target/qcs6490-rb3gen2-core-kit/sdk
-            mkdir -p /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
+            mkdir -p target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
+            mkdir -p target/qcs6490-rb3gen2-core-kit/sdk
+            mkdir -p target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
             
             # Copy build artifacts from container in parallel
             echo "Copying build artifacts from container..."
-            time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
+            time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
             handle_error "Failed to copy image artifacts"
             
-            time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. /target/qcs6490-rb3gen2-core-kit/sdk/
+            time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. target/qcs6490-rb3gen2-core-kit/sdk/
             handle_error "Failed to copy SDK artifacts"
             
-            time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
+            time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
             handle_error "Failed to copy SDK product artifacts"
             
-            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE /target/qcs6490-rb3gen2-core-kit/
-            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf /target/qcs6490-rb3gen2-core-kit/
+            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE target/qcs6490-rb3gen2-core-kit/
+            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf target/qcs6490-rb3gen2-core-kit/
             
             # Save build directory for future incremental builds
             if [ "$USE_INCREMENTAL" = false ]; then
@@ -393,7 +393,7 @@ build:
             docker rm build
         artifacts:
           paths:
-            - /target/
+            - target/
           expire_in: 1 day
 
 # Package jobs - run in parallel
@@ -404,7 +404,7 @@ package_image:
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Creating image ZIP package..."
-    - time_cmd "Create image ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - time_cmd "Create image ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - handle_error "Failed to create image ZIP package"
   artifacts:
     paths:
@@ -418,7 +418,7 @@ package_artifacts:
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Creating artifacts ZIP package..."
-    - time_cmd "Create artifacts ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - time_cmd "Create artifacts ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - handle_error "Failed to create artifacts ZIP package"
   artifacts:
     paths:
@@ -432,7 +432,7 @@ package_esdk:
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Creating esdk ZIP package..."
-    - time_cmd "Create esdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/sdk -i /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - time_cmd "Create esdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip target/qcs6490-rb3gen2-core-kit/sdk -i target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - handle_error "Failed to create esdk ZIP package"
   artifacts:
     paths:
@@ -446,7 +446,7 @@ package_standardsdk:
   script:
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Creating standardsdk ZIP package..."
-    - time_cmd "Create standardsdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip /target/qcs6490-rb3gen2-core-kit/sdk -i /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh -x /target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh /target/qcs6490-rb3gen2-core-kit/NOTICE /target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
+    - time_cmd "Create standardsdk ZIP" zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip target/qcs6490-rb3gen2-core-kit/sdk -i target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-*.sh -x target/qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh target/qcs6490-rb3gen2-core-kit/NOTICE target/qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
     - handle_error "Failed to create standardsdk ZIP package"
   artifacts:
     paths:

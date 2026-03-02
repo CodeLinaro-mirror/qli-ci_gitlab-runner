@@ -238,13 +238,23 @@ build:
     # Verify Docker image is loaded
     - docker images
     
-    # Install JFrog CLI
+    # Install JFrog CLI from cache if available
     - |
       echo "Installing JFrog CLI..."
       echo "Running on architecture: ${CI_RUNNER_EXECUTABLE_ARCH}"
-      rm -f /usr/local/bin/jf
-      curl -fL https://install-cli.jfrog.io | sh
-      chmod +x /usr/local/bin/jf
+      if [ -f "${CACHE_DIR}/jfrog-cli/jf" ]; then
+        echo "Using cached JFrog CLI"
+        cp "${CACHE_DIR}/jfrog-cli/jf" /usr/local/bin/jf
+        chmod +x /usr/local/bin/jf
+      else
+        echo "Installing JFrog CLI from source"
+        rm -f /usr/local/bin/jf
+        curl -fL https://install-cli.jfrog.io | sh
+        chmod +x /usr/local/bin/jf
+        # Cache the JFrog CLI for future use
+        mkdir -p "${CACHE_DIR}/jfrog-cli"
+        cp /usr/local/bin/jf "${CACHE_DIR}/jfrog-cli/"
+      fi
     
     # Configure Artifactory instance with JFrog CLI
     - /usr/local/bin/jf --version
@@ -255,6 +265,13 @@ build:
     - |
       USE_INCREMENTAL=false
       BUILD_DIR="${CACHE_DIR}/build-${CI_RUNNER_EXECUTABLE_ARCH}"
+      
+      # Check if previous build artifacts exist in persistent storage
+      if [ -d "${CACHE_DIR}/artifacts/${CI_COMMIT_BEFORE_SHA}" ]; then
+        echo "Found previous build artifacts in persistent storage, restoring..."
+        mkdir -p target
+        cp -r "${CACHE_DIR}/artifacts/${CI_COMMIT_BEFORE_SHA}"/* target/
+      fi
       
       if [ -d "$BUILD_DIR" ] && [ ! "$CI_COMMIT_MESSAGE" = *"[full-rebuild]"* ]; then
         echo "Using incremental build from cache"
@@ -400,10 +417,17 @@ build:
             
             # Clean up container
             docker rm build
-        artifacts:
-          paths:
-            - target/
-          expire_in: 1 day
+          artifacts:
+    paths:
+      - target/
+    expire_in: 1 day
+  after_script:
+    # Also store build artifacts in persistent storage for redundancy
+    - |
+      echo "Copying build artifacts to persistent storage..."
+      mkdir -p "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"
+      cp -r target/* "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}/"
+      echo "Build artifacts backed up to ${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}/"
 
 # Package jobs - run in parallel
 package_image:
@@ -411,6 +435,13 @@ package_image:
   stage: package
   needs: [build]
   script:
+    # Check if build artifacts exist in persistent storage if not in GitLab artifacts
+    - |
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ] && [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
+        echo "Restoring build artifacts from persistent storage..."
+        mkdir -p target
+        cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+      fi
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts from previous job..."
     - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "No artifacts found from build job"
@@ -434,6 +465,13 @@ package_artifacts:
   stage: package
   needs: [build]
   script:
+    # Check if build artifacts exist in persistent storage if not in GitLab artifacts
+    - |
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ] && [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
+        echo "Restoring build artifacts from persistent storage..."
+        mkdir -p target
+        cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+      fi
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts from previous job..."
     - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "No artifacts found from build job"
@@ -457,6 +495,13 @@ package_esdk:
   stage: package
   needs: [build]
   script:
+    # Check if build artifacts exist in persistent storage if not in GitLab artifacts
+    - |
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ] && [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
+        echo "Restoring build artifacts from persistent storage..."
+        mkdir -p target
+        cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+      fi
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts from previous job..."
     - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "No artifacts found from build job"
@@ -482,6 +527,13 @@ package_standardsdk:
   stage: package
   needs: [build]
   script:
+    # Check if build artifacts exist in persistent storage if not in GitLab artifacts
+    - |
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ] && [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
+        echo "Restoring build artifacts from persistent storage..."
+        mkdir -p target
+        cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+      fi
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts from previous job..."
     - ls -la target/qcs6490-rb3gen2-core-kit/ || echo "No artifacts found from build job"
@@ -508,13 +560,29 @@ upload:
   stage: upload
   needs: [package_image, package_artifacts, package_esdk, package_standardsdk]
   script:
+    # Store final artifacts in persistent storage
+    - |
+      echo "Storing final artifacts in persistent storage..."
+      mkdir -p "${CACHE_DIR}/final_artifacts/${CI_PIPELINE_ID}"
+      cp x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk*-2.2.0.zip "${CACHE_DIR}/final_artifacts/${CI_PIPELINE_ID}/"
+      echo "Final artifacts backed up to ${CACHE_DIR}/final_artifacts/${CI_PIPELINE_ID}/"
     - apk add --update curl && rm -rf /var/cache/apk/*
     
-    # Install JFrog CLI
+    # Install JFrog CLI from cache if available
     - |
       echo "Installing JFrog CLI..."
-      curl -fL https://install-cli.jfrog.io | sh
-      chmod +x /usr/local/bin/jf
+      if [ -f "${CACHE_DIR}/jfrog-cli/jf" ]; then
+        echo "Using cached JFrog CLI"
+        cp "${CACHE_DIR}/jfrog-cli/jf" /usr/local/bin/jf
+        chmod +x /usr/local/bin/jf
+      else
+        echo "Installing JFrog CLI from source"
+        curl -fL https://install-cli.jfrog.io | sh
+        chmod +x /usr/local/bin/jf
+        # Cache the JFrog CLI for future use
+        mkdir -p "${CACHE_DIR}/jfrog-cli"
+        cp /usr/local/bin/jf "${CACHE_DIR}/jfrog-cli/"
+      fi
     
     # Configure Artifactory instance with JFrog CLI
     - /usr/local/bin/jf --version

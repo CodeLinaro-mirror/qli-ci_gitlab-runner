@@ -73,6 +73,9 @@ cache:
     # Create persistent directories if they don't exist
     - mkdir -p "${CACHE_DIR}/docker/image-${CI_RUNNER_EXECUTABLE_ARCH}" "${DOWNLOADS_DIR}" "${DOCKER_CACHE_DIR}" "${SSTATE_DIR}"
     
+    # Set proper permissions on directories
+    - chmod -R 777 "${DOWNLOADS_DIR}" "${SSTATE_DIR}"
+    
     # Define a function for error handling
     - |
       handle_error() {
@@ -281,6 +284,9 @@ build:
         rm -rf "$BUILD_DIR" || true
         mkdir -p "$BUILD_DIR"
       fi
+      
+      # Ensure proper permissions on build directories
+      chmod -R 777 "$BUILD_DIR"
     
     # Run the Docker container to build the SDK
     - |
@@ -342,10 +348,11 @@ build:
       EOF
       chmod +x docker-build-script.sh
       
-      # Run the container with the script
+      # Run the container with the script - using root user to fix permission issues
       time_cmd "Docker run" docker run --name build \
         --shm-size=8g \
         --network host \
+        --user root \
         -v "${DOWNLOADS_DIR}":/downloads \
         -v "${SSTATE_DIR}":/sstate-cache \
         -v "${BUILD_DIR}":/build-cache \
@@ -359,17 +366,9 @@ build:
         -e NO_PROXY="${NO_PROXY}" \
         --dns 8.8.8.8 \
         --dns 8.8.4.4 \
-        --entrypoint /home/${DOCKER_USER}/scripts/run_build.sh \
+        --entrypoint /bin/bash \
         "${DOCKER_TAG}" \
-        "-u" "${URL}" \
-        "-b" "${BRANCH}" \
-        "-m" "${MANIFEST_FILE}" \
-        "-M" "${MACHINE}" \
-        "-d" "${DISTRO}" \
-        "-i" "${IMAGE}" \
-        "-w" "${WORK_DIR}/${DOCKER_TAG}" \
-        "-a" "${ARCH}" \
-        "-t" "${BUILD_TIMEOUT}"
+        -c "mkdir -p /downloads /sstate-cache && chmod -R 777 /downloads /sstate-cache && su - ${DOCKER_USER} -c \"/home/${DOCKER_USER}/scripts/run_build.sh -u \\\"${URL}\\\" -b \\\"${BRANCH}\\\" -m \\\"${MANIFEST_FILE}\\\" -M \\\"${MACHINE}\\\" -d \\\"${DISTRO}\\\" -i \\\"${IMAGE}\\\" -w \\\"${WORK_DIR}/${DOCKER_TAG}\\\" -a \\\"${ARCH}\\\" -t \\\"${BUILD_TIMEOUT}\\\"\""
       
       # Check the exit code
       DOCKER_EXIT_CODE=$?

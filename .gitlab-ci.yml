@@ -288,136 +288,136 @@ build:
       echo "Docker tag: ${DOCKER_TAG}"
       docker images | grep "${DOCKER_TAG}" || echo "Docker image not found!"
       
-                  # Create a script to run inside the container
-            cat > docker-build-script.sh << 'EOF'
-            #!/bin/bash
-            set -e
+      # Create a script to run inside the container
+      cat > docker-build-script.sh << 'EOF'
+      #!/bin/bash
+      set -e
 
-            # Extract arguments
-            WORK_DIR="$1"
-            USER="$2"
-            URL="$3"
-            BRANCH="$4"
-            MANIFEST_FILE="$5"
-            MACHINE="$6"
-            DISTRO="$7"
-            IMAGE="$8"
-            ARCH="$9"
-            shift 9
-            
-            # Process any additional arguments
-            EXTRA_ARGS=""
-            while [[ $# -gt 0 ]]; do
-              EXTRA_ARGS="$EXTRA_ARGS $1 $2"
-              shift 2
-            done
+      # Extract arguments
+      WORK_DIR="$1"
+      USER="$2"
+      URL="$3"
+      BRANCH="$4"
+      MANIFEST_FILE="$5"
+      MACHINE="$6"
+      DISTRO="$7"
+      IMAGE="$8"
+      ARCH="$9"
+      shift 9
+      
+      # Process any additional arguments
+      EXTRA_ARGS=""
+      while [[ $# -gt 0 ]]; do
+        EXTRA_ARGS="$EXTRA_ARGS $1 $2"
+        shift 2
+      done
 
       cd /home/${USER}
 
-            # Print environment information
-            echo "=== Environment Information ==="
-            echo "User: $(whoami)"
-            echo "Working directory: $(pwd)"
-            echo "Network connectivity test:"
-            ping -c 3 8.8.8.8 || echo "Warning: Cannot ping Google DNS"
-            ping -c 3 github.com || echo "Warning: Cannot ping GitHub"
+      # Print environment information
+      echo "=== Environment Information ==="
+      echo "User: $(whoami)"
+      echo "Working directory: $(pwd)"
+      echo "Network connectivity test:"
+      ping -c 3 8.8.8.8 || echo "Warning: Cannot ping Google DNS"
+      ping -c 3 github.com || echo "Warning: Cannot ping GitHub"
 
-            # Run the build script with detailed logging
-            echo "=== Starting Build Script ==="
-            set -x
-            /home/${USER}/scripts/run_build.sh \
-              -u "${URL}" \
-              -b "${BRANCH}" \
-              -m "${MANIFEST_FILE}" \
-              -M "${MACHINE}" \
-              -d "${DISTRO}" \
-              -i "${IMAGE}" \
-              -w "${WORK_DIR}" \
-              -a "${ARCH}" \
-              ${EXTRA_ARGS}
+      # Run the build script with detailed logging
+      echo "=== Starting Build Script ==="
+      set -x
+      /home/${USER}/scripts/run_build.sh \
+        -u "${URL}" \
+        -b "${BRANCH}" \
+        -m "${MANIFEST_FILE}" \
+        -M "${MACHINE}" \
+        -d "${DISTRO}" \
+        -i "${IMAGE}" \
+        -w "${WORK_DIR}" \
+        -a "${ARCH}" \
+        ${EXTRA_ARGS}
 
-            BUILD_RESULT=$?
-            echo "=== Build Script Completed with Exit Code: ${BUILD_RESULT} ==="
-            exit ${BUILD_RESULT}
-            EOF
-            chmod +x docker-build-script.sh
-            
-            # Run the container with the script
-            time_cmd "Docker run" docker run --name build \
-              --shm-size=8g \
-              --network host \
-              -v "${DOWNLOADS_DIR}":/downloads \
-              -v "${SSTATE_DIR}":/sstate-cache \
-              -v "${BUILD_DIR}":/build-cache \
-              -e DL_DIR=/downloads \
-              -e SSTATE_DIR=/sstate-cache \
-              -e BB_NUMBER_THREADS="${BB_NUMBER_THREADS}" \
-              -e PARALLEL_MAKE="${PARALLEL_MAKE}" \
-              -e USE_INCREMENTAL="${USE_INCREMENTAL}" \
-              -e HTTP_PROXY="${HTTP_PROXY}" \
-              -e HTTPS_PROXY="${HTTPS_PROXY}" \
-              -e NO_PROXY="${NO_PROXY}" \
-              --dns 8.8.8.8 \
-              --dns 8.8.4.4 \
-              --entrypoint /home/${DOCKER_USER}/scripts/run_build.sh \
-              "${DOCKER_TAG}" \
-              "-u" "${URL}" \
-              "-b" "${BRANCH}" \
-              "-m" "${MANIFEST_FILE}" \
-              "-M" "${MACHINE}" \
-              "-d" "${DISTRO}" \
-              "-i" "${IMAGE}" \
-              "-w" "${WORK_DIR}/${DOCKER_TAG}" \
-              "-a" "${ARCH}" \
-              "-t" "${BUILD_TIMEOUT}"
-            
-            # Check the exit code
-            DOCKER_EXIT_CODE=$?
-            if [ $DOCKER_EXIT_CODE -ne 0 ]; then
-              echo "Docker run failed with exit code: $DOCKER_EXIT_CODE"
-              # Try to get container logs
-              docker logs build || echo "Could not get container logs"
-              # Exit with the same code
-              exit $DOCKER_EXIT_CODE
-            fi
-            
-            # Create target directories
-            mkdir -p target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
-            mkdir -p target/qcs6490-rb3gen2-core-kit/sdk
-            mkdir -p target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
-            
-            # Copy build artifacts from container to target directory
-            echo "Copying build artifacts from container..."
-            time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
-            handle_error "Failed to copy image artifacts"
-            
-            time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. target/qcs6490-rb3gen2-core-kit/sdk/
-            handle_error "Failed to copy SDK artifacts"
-            
-            time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
-            handle_error "Failed to copy SDK product artifacts"
-            
-            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE target/qcs6490-rb3gen2-core-kit/
-            docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf target/qcs6490-rb3gen2-core-kit/
-            
-            # Create empty marker files to ensure directories are preserved in artifacts
-            touch target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/.keep
-            touch target/qcs6490-rb3gen2-core-kit/sdk/.keep
-            touch target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/.keep
-            
-            # List the contents of the target directory to verify
-            echo "Listing contents of target directory:"
-            ls -la target/qcs6490-rb3gen2-core-kit/
-            
-            # Save build directory for future incremental builds
-            if [ "$USE_INCREMENTAL" = false ]; then
-              echo "Saving build directory for future incremental builds"
-              docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/. "${BUILD_DIR}"/
-            fi
-            
-            # Clean up container
-            docker rm build
-          artifacts:
+      BUILD_RESULT=$?
+      echo "=== Build Script Completed with Exit Code: ${BUILD_RESULT} ==="
+      exit ${BUILD_RESULT}
+      EOF
+      chmod +x docker-build-script.sh
+      
+      # Run the container with the script
+      time_cmd "Docker run" docker run --name build \
+        --shm-size=8g \
+        --network host \
+        -v "${DOWNLOADS_DIR}":/downloads \
+        -v "${SSTATE_DIR}":/sstate-cache \
+        -v "${BUILD_DIR}":/build-cache \
+        -e DL_DIR=/downloads \
+        -e SSTATE_DIR=/sstate-cache \
+        -e BB_NUMBER_THREADS="${BB_NUMBER_THREADS}" \
+        -e PARALLEL_MAKE="${PARALLEL_MAKE}" \
+        -e USE_INCREMENTAL="${USE_INCREMENTAL}" \
+        -e HTTP_PROXY="${HTTP_PROXY}" \
+        -e HTTPS_PROXY="${HTTPS_PROXY}" \
+        -e NO_PROXY="${NO_PROXY}" \
+        --dns 8.8.8.8 \
+        --dns 8.8.4.4 \
+        --entrypoint /home/${DOCKER_USER}/scripts/run_build.sh \
+        "${DOCKER_TAG}" \
+        "-u" "${URL}" \
+        "-b" "${BRANCH}" \
+        "-m" "${MANIFEST_FILE}" \
+        "-M" "${MACHINE}" \
+        "-d" "${DISTRO}" \
+        "-i" "${IMAGE}" \
+        "-w" "${WORK_DIR}/${DOCKER_TAG}" \
+        "-a" "${ARCH}" \
+        "-t" "${BUILD_TIMEOUT}"
+      
+      # Check the exit code
+      DOCKER_EXIT_CODE=$?
+      if [ $DOCKER_EXIT_CODE -ne 0 ]; then
+        echo "Docker run failed with exit code: $DOCKER_EXIT_CODE"
+        # Try to get container logs
+        docker logs build || echo "Could not get container logs"
+        # Exit with the same code
+        exit $DOCKER_EXIT_CODE
+      fi
+      
+      # Create target directories
+      mkdir -p target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image
+      mkdir -p target/qcs6490-rb3gen2-core-kit/sdk
+      mkdir -p target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
+      
+      # Copy build artifacts from container to target directory
+      echo "Copying build artifacts from container..."
+      time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
+      handle_error "Failed to copy image artifacts"
+      
+      time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. target/qcs6490-rb3gen2-core-kit/sdk/
+      handle_error "Failed to copy SDK artifacts"
+      
+      time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
+      handle_error "Failed to copy SDK product artifacts"
+      
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE target/qcs6490-rb3gen2-core-kit/
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf target/qcs6490-rb3gen2-core-kit/
+      
+      # Create empty marker files to ensure directories are preserved in artifacts
+      touch target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/.keep
+      touch target/qcs6490-rb3gen2-core-kit/sdk/.keep
+      touch target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/.keep
+      
+      # List the contents of the target directory to verify
+      echo "Listing contents of target directory:"
+      ls -la target/qcs6490-rb3gen2-core-kit/
+      
+      # Save build directory for future incremental builds
+      if [ "$USE_INCREMENTAL" = false ]; then
+        echo "Saving build directory for future incremental builds"
+        docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/. "${BUILD_DIR}"/
+      fi
+      
+      # Clean up container
+      docker rm build
+  artifacts:
     paths:
       - target/
     expire_in: 1 day

@@ -386,16 +386,41 @@ build:
       mkdir -p target/qcs6490-rb3gen2-core-kit/sdk
       mkdir -p target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts
       
-      # Copy build artifacts from container to target directory
-      echo "Copying build artifacts from container..."
-      time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
-      handle_error "Failed to copy image artifacts"
+      # Check if build artifacts exist in the container before copying
+      echo "Checking for build artifacts in container..."
       
-      time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. target/qcs6490-rb3gen2-core-kit/sdk/
-      handle_error "Failed to copy SDK artifacts"
+      # Check for image artifacts
+      if docker exec build ls -la ${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/ &>/dev/null; then
+        echo "Image artifacts found in container"
+        time_cmd "Copy image artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/
+        handle_error "Failed to copy image artifacts"
+      else
+        echo "ERROR: Image artifacts not found in container. Build may have failed."
+        docker logs build || echo "Could not get container logs"
+        exit 1
+      fi
       
-      time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
-      handle_error "Failed to copy SDK product artifacts"
+      # Check for SDK artifacts
+      if docker exec build ls -la ${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/ &>/dev/null; then
+        echo "SDK artifacts found in container"
+        time_cmd "Copy SDK artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. target/qcs6490-rb3gen2-core-kit/sdk/
+        handle_error "Failed to copy SDK artifacts"
+      else
+        echo "ERROR: SDK artifacts not found in container. Build may have failed."
+        docker logs build || echo "Could not get container logs"
+        exit 1
+      fi
+      
+      # Check for SDK product artifacts
+      if docker exec build ls -la ${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/ &>/dev/null; then
+        echo "SDK product artifacts found in container"
+        time_cmd "Copy SDK product artifacts" docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/
+        handle_error "Failed to copy SDK product artifacts"
+      else
+        echo "ERROR: SDK product artifacts not found in container. Build may have failed."
+        docker logs build || echo "Could not get container logs"
+        exit 1
+      fi
       
       docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE target/qcs6490-rb3gen2-core-kit/
       docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf target/qcs6490-rb3gen2-core-kit/
@@ -425,9 +450,15 @@ build:
     # Also store build artifacts in persistent storage for redundancy
     - |
       echo "Copying build artifacts to persistent storage..."
-      mkdir -p "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"
-      cp -r target/* "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}/"
-      echo "Build artifacts backed up to ${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}/"
+      if [ -d "target" ] && [ "$(ls -A target 2>/dev/null)" ]; then
+        echo "Target directory exists and contains files"
+        mkdir -p "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"
+        cp -r target/* "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}/" || echo "Warning: Failed to copy some artifacts"
+        echo "Build artifacts backed up to ${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}/"
+      else
+        echo "ERROR: Target directory does not exist or is empty. Build may have failed."
+        exit 1
+      fi
 
 # Package jobs - run in parallel
 package_image:
@@ -437,10 +468,21 @@ package_image:
   script:
     # Check if build artifacts exist in persistent storage if not in GitLab artifacts
     - |
-      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ] && [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
-        echo "Restoring build artifacts from persistent storage..."
-        mkdir -p target
-        cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ]; then
+        if [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
+          echo "Restoring build artifacts from persistent storage..."
+          mkdir -p target
+          cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+        else
+          echo "ERROR: No build artifacts found in GitLab artifacts or persistent storage"
+          exit 1
+        fi
+      fi
+      
+      # Verify that required artifacts exist before proceeding
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image" ] || [ -z "$(ls -A target/qcs6490-rb3gen2-core-kit/qcom-multimedia-image 2>/dev/null)" ]; then
+        echo "ERROR: Required image artifacts are missing or empty"
+        exit 1
       fi
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts from previous job..."
@@ -467,10 +509,21 @@ package_artifacts:
   script:
     # Check if build artifacts exist in persistent storage if not in GitLab artifacts
     - |
-      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ] && [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
-        echo "Restoring build artifacts from persistent storage..."
-        mkdir -p target
-        cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ]; then
+        if [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
+          echo "Restoring build artifacts from persistent storage..."
+          mkdir -p target
+          cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+        else
+          echo "ERROR: No build artifacts found in GitLab artifacts or persistent storage"
+          exit 1
+        fi
+      fi
+      
+      # Verify that required artifacts exist before proceeding
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts" ] || [ -z "$(ls -A target/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts 2>/dev/null)" ]; then
+        echo "ERROR: Required SDK product artifacts are missing or empty"
+        exit 1
       fi
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts from previous job..."
@@ -497,10 +550,27 @@ package_esdk:
   script:
     # Check if build artifacts exist in persistent storage if not in GitLab artifacts
     - |
-      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ] && [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
-        echo "Restoring build artifacts from persistent storage..."
-        mkdir -p target
-        cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ]; then
+        if [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
+          echo "Restoring build artifacts from persistent storage..."
+          mkdir -p target
+          cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+        else
+          echo "ERROR: No build artifacts found in GitLab artifacts or persistent storage"
+          exit 1
+        fi
+      fi
+      
+      # Verify that required artifacts exist before proceeding
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit/sdk" ] || [ -z "$(ls -A target/qcs6490-rb3gen2-core-kit/sdk 2>/dev/null)" ]; then
+        echo "ERROR: Required SDK artifacts are missing or empty"
+        exit 1
+      fi
+      
+      # Check specifically for extended toolchain files
+      if [ -z "$(find target/qcs6490-rb3gen2-core-kit/sdk -name "*-toolchain-ext-*.sh" 2>/dev/null)" ]; then
+        echo "ERROR: No extended toolchain files found in SDK artifacts"
+        exit 1
       fi
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts from previous job..."
@@ -529,10 +599,27 @@ package_standardsdk:
   script:
     # Check if build artifacts exist in persistent storage if not in GitLab artifacts
     - |
-      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ] && [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
-        echo "Restoring build artifacts from persistent storage..."
-        mkdir -p target
-        cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit" ]; then
+        if [ -d "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}" ]; then
+          echo "Restoring build artifacts from persistent storage..."
+          mkdir -p target
+          cp -r "${CACHE_DIR}/artifacts/${CI_PIPELINE_ID}"/* target/
+        else
+          echo "ERROR: No build artifacts found in GitLab artifacts or persistent storage"
+          exit 1
+        fi
+      fi
+      
+      # Verify that required artifacts exist before proceeding
+      if [ ! -d "target/qcs6490-rb3gen2-core-kit/sdk" ] || [ -z "$(ls -A target/qcs6490-rb3gen2-core-kit/sdk 2>/dev/null)" ]; then
+        echo "ERROR: Required SDK artifacts are missing or empty"
+        exit 1
+      fi
+      
+      # Check specifically for standard toolchain files (excluding extended toolchain files)
+      if [ -z "$(find target/qcs6490-rb3gen2-core-kit/sdk -name "*-toolchain-*.sh" ! -name "*-toolchain-ext-*.sh" 2>/dev/null)" ]; then
+        echo "ERROR: No standard toolchain files found in SDK artifacts"
+        exit 1
       fi
     - apk add --update zip && rm -rf /var/cache/apk/*
     - echo "Checking build artifacts from previous job..."
@@ -560,8 +647,28 @@ upload:
   stage: upload
   needs: [package_image, package_artifacts, package_esdk, package_standardsdk]
   script:
-    # Store final artifacts in persistent storage
+    # Verify that all required ZIP files exist before proceeding
     - |
+      missing_files=false
+      for file in x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-{image,artifacts,esdk,standardsdk}-2.2.0.zip; do
+        if [ ! -f "$file" ]; then
+          echo "ERROR: Required file $file is missing"
+          missing_files=true
+        else
+          # Check if the ZIP file is valid
+          if ! unzip -t "$file" &>/dev/null; then
+            echo "ERROR: ZIP file $file is corrupted"
+            missing_files=true
+          fi
+        fi
+      done
+      
+      if [ "$missing_files" = true ]; then
+        echo "ERROR: One or more required files are missing or corrupted"
+        exit 1
+      fi
+      
+      # Store final artifacts in persistent storage
       echo "Storing final artifacts in persistent storage..."
       mkdir -p "${CACHE_DIR}/final_artifacts/${CI_PIPELINE_ID}"
       cp x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk*-2.2.0.zip "${CACHE_DIR}/final_artifacts/${CI_PIPELINE_ID}/"

@@ -7,9 +7,9 @@ stages:
 # Global variables for the pipeline
 variables:
   # Kubernetes resource requests - reduced for better scheduling
-  KUBERNETES_CPU_REQUEST: 8
-  KUBERNETES_MEMORY_REQUEST: 32G
-  KUBERNETES_EPHEMERAL_STORAGE_REQUEST: 50G
+  KUBERNETES_CPU_REQUEST: 60
+  KUBERNETES_MEMORY_REQUEST: 256G
+  KUBERNETES_EPHEMERAL_STORAGE_REQUEST: 500G
   # Mount EFS volume at /data for persistent storage
   KUBERNETES_POD_ANNOTATIONS_1: "MOUNT_EFS=/data"
   

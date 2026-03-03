@@ -8,12 +8,12 @@ stages:
 # Global variables
 # -----------------------------
 variables:
-  # Your updated K8s requests (large nodes)
+  # Large K8s requests (your change)
   KUBERNETES_CPU_REQUEST: 60
   KUBERNETES_MEMORY_REQUEST: 256G
   KUBERNETES_EPHEMERAL_STORAGE_REQUEST: 500G
 
-  # Node placement & tolerations (as before)
+  # Node placement & tolerations
   KUBERNETES_POD_ANNOTATIONS_1: "MOUNT_EFS=/data"
   KUBERNETES_NODE_SELECTOR_KEY: "kubernetes.io/arch"
   KUBERNETES_NODE_SELECTOR_VALUE: "amd64"
@@ -28,17 +28,17 @@ variables:
   DISTRO: "qcom-wayland"
   IMAGE: "qcom-multimedia-image"
 
-  # Persistent storage on EFS *only*
-  CACHE_DIR: "/data/cache/${CI_RUNNER_EXECUTABLE_ARCH}"        # arch-specific cache root
-  DOWNLOADS_DIR: "/data/downloads"                              # yocto DL_DIR
-  SSTATE_DIR: "/data/sstate-cache/${CI_RUNNER_EXECUTABLE_ARCH}" # yocto SSTATE_DIR
-  BUILD_CACHE_DIR: "/data/build-cache/${CI_RUNNER_EXECUTABLE_ARCH}" # incremental build dir
-  TARGET_DIR: "/data/target"                                    # all build outputs & ZIPs
-  TMP_DIR: "/data/tmp"                                          # job temp dir on EFS
-  JFROG_CLI_HOME: "/data/jfrog"                                 # jfrog config/cache on EFS
+  # Persistent storage on EFS
+  CACHE_DIR: "/data/cache/${CI_RUNNER_EXECUTABLE_ARCH}"
+  DOWNLOADS_DIR: "/data/downloads"
+  SSTATE_DIR: "/data/sstate-cache/${CI_RUNNER_EXECUTABLE_ARCH}"
+  BUILD_CACHE_DIR: "/data/build-cache/${CI_RUNNER_EXECUTABLE_ARCH}"
+  TARGET_DIR: "/data/target"
+  TMP_DIR: "/data/tmp"
+  JFROG_CLI_HOME: "/data/jfrog"
 
   # Docker on EFS
-  DOCKER_DATA_ROOT: "/data/docker"                              # docker daemon data-root on EFS
+  DOCKER_DATA_ROOT: "/data/docker"
 
   # (6) Configurable parallelism; default ties to CPU request
   BB_THREADS: "${KUBERNETES_CPU_REQUEST}"
@@ -55,7 +55,7 @@ variables:
   BRANCH: "qcom-linux-scarthgap"
   MANIFEST_FILE: "qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-2.2.0.xml"
 
-  # Prefer BuildKit (better caching behavior)
+  # Prefer BuildKit (better caching)
   DOCKER_BUILDKIT: "1"
 
 cache:
@@ -69,68 +69,68 @@ cache:
 .setup_common:
   image: docker:25.0.3-dind
   before_script:
-    # Detect arch (if not set by runner)
     - |
-      if [ -z "${CI_RUNNER_EXECUTABLE_ARCH}" ]; then
-        export CI_RUNNER_EXECUTABLE_ARCH=$(uname -m)
-        echo "CI_RUNNER_EXECUTABLE_ARCH not set, detected: ${CI_RUNNER_EXECUTABLE_ARCH}"
+      set -e
+
+      # Detect arch if not set
+      if [ -z "${CI_RUNNER_EXECUTABLE_ARCH:-}" ]; then
+        export CI_RUNNER_EXECUTABLE_ARCH="$(uname -m)"
+        echo "Detected arch: ${CI_RUNNER_EXECUTABLE_ARCH}"
       fi
 
-    # Ensure **all** EFS-backed directories exist
-    - mkdir -p "${DOWNLOADS_DIR}" "${SSTATE_DIR}" "${BUILD_CACHE_DIR}" "${TARGET_DIR}" "${TMP_DIR}" "${JFROG_CLI_HOME}" "${DOCKER_DATA_ROOT}"
-    - chmod -R 777 "${DOWNLOADS_DIR}" "${SSTATE_DIR}" "${BUILD_CACHE_DIR}" "${TARGET_DIR}" "${TMP_DIR}" "${JFROG_CLI_HOME}" "${DOCKER_DATA_ROOT}"
+      # Ensure EFS-backed directories exist
+      mkdir -p "${DOWNLOADS_DIR}" "${SSTATE_DIR}" "${BUILD_CACHE_DIR}" "${TARGET_DIR}" "${TMP_DIR}" "${JFROG_CLI_HOME}" "${DOCKER_DATA_ROOT}"
+      chmod -R 777 "${DOWNLOADS_DIR}" "${SSTATE_DIR}" "${BUILD_CACHE_DIR}" "${TARGET_DIR}" "${TMP_DIR}" "${JFROG_CLI_HOME}" "${DOCKER_DATA_ROOT}"
 
-    # Route temporary files & jfrog to EFS
-    - export TMPDIR="${TMP_DIR}"
-    - export JFROG_CLI_HOME="${JFROG_CLI_HOME}"
+      # Route temp and JFrog to EFS
+      export TMPDIR="${TMP_DIR}"
+      export JFROG_CLI_HOME="${JFROG_CLI_HOME}"
 
-    # Start Docker with data-root on EFS (avoid node-local ephemeral)
-    - dockerd -l fatal --data-root "${DOCKER_DATA_ROOT}" &
-    - sleep 5
+      # Start Docker with data-root on EFS
+      dockerd -l fatal --data-root "${DOCKER_DATA_ROOT}" &
+      sleep 5
 
-    # (6) Derive Yocto parallelism from BB_THREADS (or fallback to request)
-    - |
+      # Yocto parallelism derived from BB_THREADS (or CPU request)
       export BB_THREADS="${BB_THREADS:-${KUBERNETES_CPU_REQUEST:-8}}"
       export BB_NUMBER_THREADS="${BB_THREADS}"
       export PARALLEL_MAKE="-j ${BB_THREADS}"
-      echo "Yocto parallelism: BB_NUMBER_THREADS=${BB_NUMBER_THREADS}, PARALLEL_MAKE='${PARALLEL_MAKE}'"
+      echo "Yocto: BB_NUMBER_THREADS=${BB_NUMBER_THREADS}, PARALLEL_MAKE='${PARALLEL_MAKE}'"
 
-    # Helpers
-    - |
+      # Helpers
       handle_error() {
-        local exit_code=$?
-        local error_msg="$1"
-        if [ $exit_code -ne 0 ]; then
-          echo "ERROR: ${error_msg} (Exit code: ${exit_code})"
+        local ec=$?
+        local msg="$1"
+        if [ $ec -ne 0 ]; then
+          echo "ERROR: ${msg} (Exit ${ec})"
           docker rm -f $(docker ps -aq) 2>/dev/null || true
-          exit $exit_code
+          exit $ec
         fi
       }
-    - |
+
       time_cmd() {
-        local start_time=$(date +%s)
+        local start=$(date +%s)
         echo "Starting $1 at $(date)"
         shift
         "$@"
-        local exit_code=$?
-        local end_time=$(date +%s)
-        echo "$1 completed in $((end_time - start_time)) seconds"
-        return $exit_code
+        local ec=$?
+        local end=$(date +%s)
+        echo "$1 completed in $((end-start))s"
+        return $ec
       }
-    - |
+
       retry() {
-        local max_attempts=$1
+        local max=$1
         local delay=$2
-        local attempt=1
         shift 2
+        local n=1
         until "$@"; do
-          if (( attempt == max_attempts )); then
-            echo "Command '$*' failed after $attempt attempts"
+          if [ $n -ge $max ]; then
+            echo "Command '$*' failed after $n attempts"
             return 1
           else
-            echo "Command '$*' failed, retrying in ${delay}s (attempt $attempt/$max_attempts)"
+            echo "Command '$*' failed, retrying in ${delay}s (attempt $n/$max)"
             sleep $delay
-            ((attempt++))
+            n=$((n+1))
           fi
         done
       }
@@ -138,22 +138,23 @@ cache:
     - amd64-runner
 
 # -----------------------------
-# (4) Build & push image to GitLab Container Registry (EFS everywhere)
+# Build & push image (registry-based; uses /data)
 # -----------------------------
 prepare_docker:
   extends: .setup_common
   stage: prepare
   script:
-    - apk add --update curl git && rm -rf /var/cache/apk/*
-
-    # Login to GitLab Container Registry
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-
-    # Build image with full registry name and tag; warm cache by pulling prior tag if it exists
-    - export FULL_IMAGE="${CI_REGISTRY_IMAGE}:${DOCKER_TAG}"
-    - docker pull "${FULL_IMAGE}" || true
-    - echo "Building Docker image: ${FULL_IMAGE}"
     - |
+      set -e
+      apk add --update curl git && rm -rf /var/cache/apk/*
+
+      # Login to GitLab Container Registry
+      echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+
+      # Build image with full registry name and tag; warm cache by pulling prior tag if it exists
+      export FULL_IMAGE="${CI_REGISTRY_IMAGE}:${DOCKER_TAG}"
+      docker pull "${FULL_IMAGE}" || true
+      echo "Building Docker image: ${FULL_IMAGE}"
       time_cmd "Docker build" docker build \
         --build-arg USER="${DOCKER_USER}" \
         --build-arg UID="${DOCKER_UID}" \
@@ -161,63 +162,60 @@ prepare_docker:
         -t "${FULL_IMAGE}" -f Dockerfile.optimized .
       handle_error "Docker build failed"
 
-    # Push image to registry (replaces any local .tar caching)
-    - time_cmd "Docker push" docker push "${FULL_IMAGE}"
-    - handle_error "Failed to push Docker image to registry"
+      # Push image to registry (replaces any local .tar caching)
+      time_cmd "Docker push" docker push "${FULL_IMAGE}"
+      handle_error "Failed to push Docker image to registry"
 
-    # Marker
-    - echo "${FULL_IMAGE}" > docker-image-built.txt
+      # Marker
+      echo "${FULL_IMAGE}" > docker-image-built.txt
   artifacts:
     paths:
       - docker-image-built.txt
     expire_in: 1 day
 
 # -----------------------------
-# Main build job (binds Yocto caches & outputs to /data)
+# Main build job (Yocto caches & outputs on /data)
 # -----------------------------
 build:
   extends: .setup_common
   stage: build
   needs: [prepare_docker]
   script:
-    - apk add --update curl git && rm -rf /var/cache/apk/*
-
-    # Login then pull the image we built in prepare_docker
-    - export FULL_IMAGE="${CI_REGISTRY_IMAGE}:${DOCKER_TAG}"
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-    - time_cmd "Docker pull" docker pull "${FULL_IMAGE}"
-    - handle_error "Failed to pull Docker image from registry"
-
-    # (5) Fail FAST if the image isn't present
     - |
-      docker image inspect "${FULL_IMAGE}" >/dev/null 2>&1 \
-        || { echo "Docker image not found: ${FULL_IMAGE}"; exit 1; }
+      set -e
+      apk add --update curl git && rm -rf /var/cache/apk/*
 
-    # Install & configure JFrog CLI (on EFS via JFROG_CLI_HOME)
-    - echo "Installing JFrog CLI..."
-    - rm -f /usr/local/bin/jf
-    - curl -fL https://install-cli.jfrog.io | sh
-    - chmod +x /usr/local/bin/jf
-    - /usr/local/bin/jf --version
-    - /usr/local/bin/jf c add artifactory-server --url=$ART_PLAT_URL --user=$ART_PLAT_USER --password=$ART_PLAT_PASS
-    - /usr/local/bin/jf rt ping
+      # Login then pull the image we built in prepare_docker
+      export FULL_IMAGE="${CI_REGISTRY_IMAGE}:${DOCKER_TAG}"
+      echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+      time_cmd "Docker pull" docker pull "${FULL_IMAGE}"
+      handle_error "Failed to pull Docker image from registry"
 
-    # Incremental vs clean build using EFS-backed BUILD_CACHE_DIR
-    - |
+      # Fail FAST if the image isn't present
+      docker image inspect "${FULL_IMAGE}" >/dev/null 2>&1 || { echo "Docker image not found: ${FULL_IMAGE}"; exit 1; }
+
+      # Install & configure JFrog CLI (on EFS via JFROG_CLI_HOME)
+      echo "Installing JFrog CLI..."
+      rm -f /usr/local/bin/jf
+      curl -fL https://install-cli.jfrog.io | sh
+      chmod +x /usr/local/bin/jf
+      /usr/local/bin/jf --version
+      /usr/local/bin/jf c add artifactory-server --url="$ART_PLAT_URL" --user="$ART_PLAT_USER" --password="$ART_PLAT_PASS"
+      /usr/local/bin/jf rt ping
+
+      # Incremental vs clean build using EFS-backed BUILD_CACHE_DIR
       USE_INCREMENTAL=false
       BUILD_DIR="${BUILD_CACHE_DIR}"
       if [ -d "$BUILD_DIR" ] && [[ ! "$CI_COMMIT_MESSAGE" = *"[full-rebuild]"* ]]; then
-        echo "Using incremental build from cache at ${BUILD_DIR}"
+        echo "Using incremental build from ${BUILD_DIR}"
         USE_INCREMENTAL=true
       else
-        echo "Performing clean build at ${BUILD_DIR}"
+        echo "Clean build at ${BUILD_DIR}"
         rm -rf "$BUILD_DIR" || true
         mkdir -p "$BUILD_DIR"
       fi
 
-    # Run the container to build the SDK
-    # Note: Yocto caches and build dir are from /data (EFS). No reliance on /var/lib/docker ephemeral.
-    - |
+      # Run the container to build the SDK (Yocto caches from /data)
       echo "Running Docker container to build SDK with image: ${FULL_IMAGE}"
       time_cmd "Docker run" docker run --name build \
         --shm-size=8g \
@@ -253,51 +251,47 @@ build:
         exit $DOCKER_EXIT_CODE
       fi
 
-    # Create EFS target directories
-    - mkdir -p "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/qcom-multimedia-image"
-    - mkdir -p "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/sdk"
-    - mkdir -p "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts"
+      # Create EFS target directories
+      mkdir -p "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/qcom-multimedia-image"
+      mkdir -p "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/sdk"
+      mkdir -p "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts"
 
-    # Copy build artifacts out of the container to **/data/target**
-    - |
+      # Copy build artifacts out of the container to /data/target
       echo "Copying build artifacts to ${TARGET_DIR}..."
       time_cmd "Copy image artifacts" \
         docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/images/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/. \
           "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/qcom-multimedia-image/"
       handle_error "Failed to copy image artifacts"
 
-    - |
       time_cmd "Copy SDK artifacts" \
         docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/sdk/. \
           "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/sdk/"
       handle_error "Failed to copy SDK artifacts"
 
-    - |
       time_cmd "Copy SDK product artifacts" \
         docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/tmp-glibc/deploy/qim_prod_sdk_artifacts/. \
           "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts/"
       handle_error "Failed to copy SDK product artifacts"
 
-    - docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE \
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NOTICE \
         "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/"
-    - docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf \
+      docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/NO.LOGIN.BINARY.LICENSE.QTI.pdf \
         "${TARGET_DIR}/qcs6490-rb3gen2-core-kit/"
 
-    # Save build dir for future incremental builds (EFS)
-    - |
+      # Save build dir for future incremental builds (EFS)
       if [ "$USE_INCREMENTAL" = false ]; then
         echo "Saving build directory for future incremental builds at ${BUILD_DIR}"
         docker cp build:${WORK_DIR}/qcom-6.6.116-qli.1.7-ver.1.0_qim-product-sdk-2.2.0_20.04/build-qcom-wayland/. "${BUILD_DIR}"/
       fi
 
-    - docker rm build
+      docker rm build
   artifacts:
     paths:
       - "${TARGET_DIR}/"
     expire_in: 1 day
 
 # -----------------------------
-# Packaging jobs (use /data/target for inputs and outputs)
+# Packaging jobs (use /data/target for inputs/outputs)
 # -----------------------------
 
 package_image:
@@ -305,16 +299,17 @@ package_image:
   stage: package
   needs: [build]
   script:
-    - apk add --update zip && rm -rf /var/cache/apk/*
-    - cd "${TARGET_DIR}"
-    - echo "Creating image ZIP package in ${TARGET_DIR}..."
     - |
+      set -e
+      apk add --update zip && rm -rf /var/cache/apk/*
+      cd "${TARGET_DIR}"
+      echo "Creating image ZIP package in ${TARGET_DIR}..."
       time_cmd "Create image ZIP" \
         zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip \
           qcs6490-rb3gen2-core-kit/qcom-multimedia-image \
           qcs6490-rb3gen2-core-kit/NOTICE \
           qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - handle_error "Failed to create image ZIP package"
+      handle_error "Failed to create image ZIP package"
   artifacts:
     paths:
       - "${TARGET_DIR}/x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-image-2.2.0.zip"
@@ -325,16 +320,17 @@ package_artifacts:
   stage: package
   needs: [build]
   script:
-    - apk add --update zip && rm -rf /var/cache/apk/*
-    - cd "${TARGET_DIR}"
-    - echo "Creating artifacts ZIP package in ${TARGET_DIR}..."
     - |
+      set -e
+      apk add --update zip && rm -rf /var/cache/apk/*
+      cd "${TARGET_DIR}"
+      echo "Creating artifacts ZIP package in ${TARGET_DIR}..."
       time_cmd "Create artifacts ZIP" \
         zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip \
           qcs6490-rb3gen2-core-kit/qim_prod_sdk_artifacts \
           qcs6490-rb3gen2-core-kit/NOTICE \
           qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - handle_error "Failed to create artifacts ZIP package"
+      handle_error "Failed to create artifacts ZIP package"
   artifacts:
     paths:
       - "${TARGET_DIR}/x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-artifacts-2.2.0.zip"
@@ -345,17 +341,18 @@ package_esdk:
   stage: package
   needs: [build]
   script:
-    - apk add --update zip && rm -rf /var/cache/apk/*
-    - cd "${TARGET_DIR}"
-    - echo "Creating esdk ZIP package in ${TARGET_DIR}..."
     - |
+      set -e
+      apk add --update zip && rm -rf /var/cache/apk/*
+      cd "${TARGET_DIR}"
+      echo "Creating esdk ZIP package in ${TARGET_DIR}..."
       time_cmd "Create esdk ZIP" \
         zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip \
           qcs6490-rb3gen2-core-kit/sdk \
           -i qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh \
           qcs6490-rb3gen2-core-kit/NOTICE \
           qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - handle_error "Failed to create esdk ZIP package"
+      handle_error "Failed to create esdk ZIP package"
   artifacts:
     paths:
       - "${TARGET_DIR}/x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-esdk-2.2.0.zip"
@@ -366,10 +363,11 @@ package_standardsdk:
   stage: package
   needs: [build]
   script:
-    - apk add --update zip && rm -rf /var/cache/apk/*
-    - cd "${TARGET_DIR}"
-    - echo "Creating standardsdk ZIP package in ${TARGET_DIR}..."
     - |
+      set -e
+      apk add --update zip && rm -rf /var/cache/apk/*
+      cd "${TARGET_DIR}"
+      echo "Creating standardsdk ZIP package in ${TARGET_DIR}..."
       time_cmd "Create standardsdk ZIP" \
         zip -r -0 x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip \
           qcs6490-rb3gen2-core-kit/sdk \
@@ -377,7 +375,7 @@ package_standardsdk:
           -x qcs6490-rb3gen2-core-kit/sdk/*-toolchain-ext-*.sh \
           qcs6490-rb3gen2-core-kit/NOTICE \
           qcs6490-rb3gen2-core-kit/NO.LOGIN.BINARY.LICENSE.QTI.pdf
-    - handle_error "Failed to create standardsdk ZIP package"
+      handle_error "Failed to create standardsdk ZIP package"
   artifacts:
     paths:
       - "${TARGET_DIR}/x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk-standardsdk-2.2.0.zip"
@@ -392,16 +390,17 @@ upload:
   needs: [package_image, package_artifacts, package_esdk, package_standardsdk]
   when: manual
   script:
-    - apk add --update curl && rm -rf /var/cache/apk/*
-    - echo "Installing JFrog CLI..."
-    - curl -fL https://install-cli.jfrog.io | sh
-    - chmod +x /usr/local/bin/jf
-    - /usr/local/bin/jf --version
-    - /usr/local/bin/jf c add artifactory-server --url=$ART_PLAT_URL --user=$ART_PLAT_USER --password=$ART_PLAT_PASS
-    - /usr/local/bin/jf rt ping
     - |
+      set -e
+      apk add --update curl && rm -rf /var/cache/apk/*
+      echo "Installing JFrog CLI..."
+      curl -fL https://install-cli.jfrog.io | sh
+      chmod +x /usr/local/bin/jf
+      /usr/local/bin/jf --version
+      /usr/local/bin/jf c add artifactory-server --url="$ART_PLAT_URL" --user="$ART_PLAT_USER" --password="$ART_PLAT_PASS"
+      /usr/local/bin/jf rt ping
       echo "Uploading ZIPs from ${TARGET_DIR} to Artifactory..."
       retry 3 10 /usr/local/bin/jf rt u --threads=8 --detailed-summary --flat=false --recursive \
         "${TARGET_DIR}/x86-qcom-6.6.116-QLI.1.7-Ver.1.0_qim-product-sdk*-2.2.0.zip" \
         qli-ci/flashable-binaries/qimpsdk/qcs6490-rb3gen2-core-kit/
-    - handle_error "Failed to upload artifacts to Artifactory"
+      handle_error "Failed to upload artifacts to Artifactory"
